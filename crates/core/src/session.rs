@@ -101,7 +101,7 @@ impl Session {
         } else if self.buffer.is_empty() {
             engine.predict(&sentence, limit)
         } else {
-            let mut list = engine.candidates(&self.buffer, sentence.last(), limit);
+            let mut list = engine.candidates(&self.buffer, &sentence, limit);
             if self.extend {
                 engine.extend(&sentence, self.buffer.len(), &mut list);
                 list.truncate(limit);
@@ -130,7 +130,7 @@ impl Session {
             }
         }
         let sentence = self.sentence(None);
-        let head = engine.settled(&self.buffer[..settled], sentence.last());
+        let head = engine.settled(&self.buffer[..settled], &sentence);
         head.filter(|c| whole(&c))
     }
 
@@ -183,9 +183,10 @@ impl Session {
         }
         // Chỉ học khi thật sự chèn chữ, nên lần chọn bị hoàn tác không tính.
         for w in self.picks.iter().flat_map(|p| &p.words) {
-            engine.learn(self.context.last().map(|p| p.text.as_str()), &w.text);
+            engine.learn(&self.context, &w.text);
             self.context.push(w.clone());
         }
+        engine.save();
         let text = self.picks.iter().map(|p| p.text.as_str()).collect();
         self.clear();
         Some(text)

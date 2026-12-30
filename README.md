@@ -20,7 +20,21 @@ Gõ pinyin, thấy ngay chữ Hán kèm nghĩa tiếng Việt cạnh con trỏ. 
 - **Tìm bằng tiếng Việt.** Gõ `cam on` ra 谢谢.
 - **Dịch Việt sang Trung ngay lúc gõ.** Chọn được giọng thân mật, lịch sự hay công việc.
 - **Đổi kiểu gõ bằng một phím.** Chạm Shift để đổi giữa tiếng Trung và tiếng Việt, chạm tiếp để sang Dịch.
+- **Bàn phím điện thoại chỉnh theo ý mình.** Tiếng gõ, độ nhạy, thời gian giữ phím, chiều cao phím.
+- **Nói thay gõ.** Dùng nút micro có sẵn của điện thoại.
 - **Riêng tư.** Những gì PinViet học từ bạn chỉ nằm trên máy của bạn.
+
+## Công nghệ Rotrix Transformer
+
+Phần trí nhớ riêng của PinViet, để bàn phím quen dần cách viết của bạn.
+
+- **Nhớ cả ngữ cảnh.** Rotrix nhớ bạn hay viết từ nào sau những từ nào, và theo thứ tự ra sao, chứ không chỉ đếm từ nào dùng nhiều.
+- **Học ngay từ lần đầu.** Chọn một từ là nó nhớ. Càng dùng, từ bạn cần càng hay đứng đầu.
+- **Nhanh.** Trí nhớ nằm sẵn trong RAM, tra 8.192 lần gõ gần nhất chưa tới một phần nghìn giây.
+- **Đi trước AI.** Rotrix lo phần đoán từ ngay lúc gõ. Việc nặng hơn như dịch cả câu mới tới lượt AI.
+- **Của riêng bạn.** Không cần mạng, không gửi đi đâu, xoá sạch được bất cứ lúc nào.
+
+Muốn biết bên trong chạy thế nào thì xem [cách Rotrix hoạt động](CONTRIBUTING.md#rotrix-transformer).
 
 ## Dùng được trên máy nào
 

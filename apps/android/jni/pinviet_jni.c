@@ -46,9 +46,31 @@ JNIEXPORT jbyteArray FN(state)(JNIEnv *env, jclass c, jlong p, jint n) { return 
 JNIEXPORT jbyteArray FN(tipText)(JNIEnv *env, jclass c, jlong p, jint i) { return give(env, pv_tip_text(PV(p), (size_t)i)); }
 JNIEXPORT jbyteArray FN(select)(JNIEnv *env, jclass c, jlong p, jint i) { return give(env, pv_select(PV(p), (size_t)i)); }
 JNIEXPORT jbyteArray FN(commitRaw)(JNIEnv *env, jclass c, jlong p) { return give(env, pv_commit_raw(PV(p))); }
-JNIEXPORT jbyteArray FN(exportLearned)(JNIEnv *env, jclass c, jlong p) { return give(env, pv_export_learned(PV(p))); }
-JNIEXPORT void FN(importLearned)(JNIEnv *env, jclass c, jlong p, jbyteArray t) {
-    char *s = copy_in(env, t);
-    pv_import_learned(PV(p), s);
+JNIEXPORT jbyteArray FN(starters)(JNIEnv *env, jclass c, jlong p, jint n) { return give(env, pv_starters(PV(p), (size_t)n)); }
+JNIEXPORT void FN(options)(JNIEnv *env, jclass c, jlong p, jboolean traditional, jboolean fuzzy, jboolean guess) {
+    pv_set_options(PV(p), traditional, fuzzy);
+    pv_set_extend(PV(p), guess);
+}
+JNIEXPORT void FN(setPrivate)(JNIEnv *env, jclass c, jlong p, jboolean on) { pv_set_private(PV(p), on); }
+JNIEXPORT void FN(forget)(JNIEnv *env, jclass c, jlong p) { pv_forget(PV(p)); }
+JNIEXPORT void FN(openMemory)(JNIEnv *env, jclass c, jlong p, jbyteArray folder) {
+    char *s = copy_in(env, folder);
+    pv_open_memory(PV(p), s);
     free(s);
 }
+
+// Ba phép đọc một đoạn chữ rồi trả JSON hoặc chữ: 0 tiếng Việt ra Hán, 1 chấm câu, 2 dịch nháp.
+JNIEXPORT jbyteArray FN(ask)(JNIEnv *env, jclass c, jlong p, jint what, jbyteArray t) {
+    char *s = copy_in(env, t);
+    char *r = what == 0 ? pv_from_vietnamese(PV(p), s, 12) : what == 1 ? pv_check(PV(p), s) : pv_draft(PV(p), s);
+    free(s);
+    return give(env, r);
+}
+
+#define TX(p) ((PvTelex *)(intptr_t)(p))
+JNIEXPORT jlong FN(telexNew)(JNIEnv *env, jclass c) { return (jlong)(intptr_t)pv_telex_new(); }
+JNIEXPORT void FN(telexFree)(JNIEnv *env, jclass c, jlong p) { pv_telex_free(TX(p)); }
+JNIEXPORT jboolean FN(telexInput)(JNIEnv *env, jclass c, jlong p, jint ch) { return pv_telex_input(TX(p), (uint32_t)ch); }
+JNIEXPORT jboolean FN(telexBackspace)(JNIEnv *env, jclass c, jlong p) { return pv_telex_backspace(TX(p)); }
+JNIEXPORT void FN(telexClear)(JNIEnv *env, jclass c, jlong p) { pv_telex_clear(TX(p)); }
+JNIEXPORT jbyteArray FN(telexText)(JNIEnv *env, jclass c, jlong p) { return give(env, pv_telex_text(TX(p))); }

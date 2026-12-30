@@ -4,15 +4,15 @@ let chinesePunctuation: [String: String] = [
     ",": "，", ".": "。", "?": "？", "!": "！", ":": "：", ";": "；", "(": "（", ")": "）", "\\": "、",
 ]
 
-struct Candidate: Decodable, Identifiable {
+struct Candidate: Decodable, Identifiable, Equatable {
     let text, pinyin, hanviet, gloss, kind: String
     var id: String { text }
 }
 struct EngineState: Decodable { let preedit: String; let candidates: [Candidate] }
-struct Tip: Decodable { let kind, title, body, example, pinyin: String }
-struct Tips: Decodable { let typing, structure: String; let tips: [Tip] }
+struct Tip: Decodable, Equatable { let kind, title, body, example, pinyin: String }
+struct Tips: Decodable, Equatable { let typing, structure: String; let tips: [Tip] }
 
-struct Check: Decodable {
+struct Check: Decodable, Equatable {
     /// `before`: pinyin của câu gốc, `pinyin`: của câu đã sửa.
     let text, fixed, reason, body, before, pinyin, gloss: String
     var wrong: Bool { text != fixed }
@@ -46,15 +46,21 @@ enum Style: Int, CaseIterable {
 /// Bọc C ABI của lõi Rust. Tạo ở luồng nào cũng được, sau đó chỉ dùng trên luồng chính.
 final class Engine {
     private let raw: OpaquePointer
-    /// Nơi có dict.txt; app Tuỳ chỉnh đọc nhờ của bộ gõ nằm bên trong nó.
-    static var bundle = Bundle.main
+    /// Nơi có dict.txt. App Tuỳ chỉnh và app iPhone đọc nhờ của bộ gõ nằm bên trong nó.
+    private static let bundle: Bundle = {
+        let inside = [Bundle.main.builtInPlugInsURL?.appendingPathComponent("Keyboard.appex"),
+                      Bundle.main.resourceURL?.appendingPathComponent("BoGo/PinViet.app")]
+        return ([Bundle.main] + inside.compactMap { $0.flatMap(Bundle.init(url:)) })
+            .first { $0.path(forResource: "dict", ofType: "txt") != nil } ?? .main
+    }()
+    /// Bộ máy của app, để tra từ và chấm câu. Bộ gõ có bộ máy riêng.
+    static let app = Engine()
     static let folder: URL = {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("PinViet")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }()
-    static let learnedURL = folder.appendingPathComponent("learned.txt")
     /// Từ riêng của người dùng, cùng định dạng với data/seed.txt.
     static let userURL = folder.appendingPathComponent("tu-rieng.txt")
 
@@ -62,9 +68,7 @@ final class Engine {
         let user = (try? String(contentsOf: Self.userURL, encoding: .utf8)) ?? ""
         raw = Self.bundle.path(forResource: "dict", ofType: "txt").flatMap { pv_open($0, user) }
             ?? pv_new(nil, user)
-        if let saved = try? String(contentsOf: Self.learnedURL, encoding: .utf8) {
-            pv_import_learned(raw, saved)
-        }
+        pv_open_memory(raw, Self.folder.path)
     }
     deinit { pv_free(raw) }
 
@@ -87,6 +91,21 @@ final class Engine {
     func annotate(_ chinese: String, variant: String? = nil, query: String?, limit: Int) -> [Candidate] {
         decode(pv_annotate(raw, chinese, variant, query, limit)) ?? []
     }
+    /// Chữ Hán cho mấy tiếng Việt cuối dòng, và số ký tự chúng chiếm.
+    func fromVietnamese(_ line: String, limit: Int) -> (used: Int, list: [Candidate]) {
+        struct Found: Decodable { let used: Int; let candidates: [Candidate] }
+        let f: Found? = decode(pv_from_vietnamese(raw, line, limit))
+        return (f?.used ?? 0, f?.candidates ?? [])
+    }
+    /// Tra tiếng Việt, Hán Việt hoặc pinyin.
+    func lookup(_ query: String, limit: Int) -> [Candidate] {
+        let found: [Candidate] = decode(pv_lookup(raw, query, limit)) ?? []
+        guard found.isEmpty else { return found }
+        clear()
+        defer { clear() }
+        for c in query.lowercased().unicodeScalars where c != " " { guard input(c) else { return [] } }
+        return state(limit: limit).candidates
+    }
     func restyle(_ text: String, _ style: Style) -> String { take(pv_restyle(text, style.rawValue)) ?? text }
     /// Bản nháp ghép từ từ điển, khi máy không dịch được.
     func draft(_ vietnamese: String) -> String? { take(pv_draft(raw, vietnamese)) }
@@ -100,10 +119,7 @@ final class Engine {
     /// Từ đã gõ nhiều nhất.
     func known(_ limit: Int) -> [Known] { decode(pv_review(raw, limit)) ?? [] }
     /// Học một câu người dùng đã nhận là đúng.
-    func learn(_ text: String) {
-        pv_learn(raw, text)
-        save()
-    }
+    func learn(_ text: String) { pv_learn(raw, text) }
     static let mistakesURL = folder.appendingPathComponent("loi-hay-gap.json")
     /// Số lần gặp mỗi loại lỗi, chỉ lưu trên máy.
     private(set) lazy var mistakes: [String: Int] =
@@ -118,22 +134,12 @@ final class Engine {
     func setExtend(_ on: Bool) { pv_set_extend(raw, on) }
     /// Chữ hiện tại con trỏ khi gõ liền mạch.
     func live(_ i: Int) -> String { take(pv_live(raw, i)) ?? "" }
-    func commitLive(_ i: Int) -> String {
-        defer { save() }
-        return take(pv_commit_live(raw, i)) ?? ""
-    }
+    func commitLive(_ i: Int) -> String { take(pv_commit_live(raw, i)) ?? "" }
 
-    func select(_ i: Int) -> String? {
-        guard let text = take(pv_select(raw, i)) else { return nil }
-        save()
-        return text
-    }
-
-    private func save() {
-        if let learned = take(pv_export_learned(raw)) {
-            try? learned.write(to: Self.learnedURL, atomically: true, encoding: .utf8)
-        }
-    }
+    /// Từ mở đầu câu khi ô nhập còn trống.
+    func starters(_ limit: Int) -> [Candidate] { decode(pv_starters(raw, limit)) ?? [] }
+    func select(_ i: Int) -> String? { take(pv_select(raw, i)) }
+    func forget() { pv_forget(raw) }
 }
 
 /// Gõ tiếng Việt kiểu Telex. Chỉ dùng trên luồng chính.

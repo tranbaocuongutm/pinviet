@@ -36,21 +36,3 @@ enum Writer {
         return clean != text && pv_keeps_meaning(text, clean) ? clean : nil
     }
 }
-
-/// Đợi tối đa `seconds`. Không chờ việc đã bị huỷ dừng hẳn, vì có việc không chịu dừng.
-@MainActor
-func firstResult<T: Sendable>(within seconds: Double, of work: Task<T?, Never>) async -> T? {
-    await withCheckedContinuation { done in
-        var open = true
-        func finish(_ value: T?) {
-            guard open else { return }
-            open = false
-            done.resume(returning: value)
-        }
-        Task { @MainActor in finish(await work.value) }
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9))
-            finish(nil)
-        }
-    }
-}

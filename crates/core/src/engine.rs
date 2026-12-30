@@ -2,7 +2,9 @@
 
 use crate::dict::{Dict, Entry};
 use crate::lang::{fold_into, strip_vietnamese, Lang, Tip, Word};
+use crate::memory::Memory;
 use crate::pinyin::Segmentation;
+use crate::rotrix::{Rotrix, SLOTS, SPAN};
 use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,6 +62,10 @@ pub struct Engine {
     lang: Lang,
     /// Số lần đã chọn mỗi từ (`"你"`) và mỗi cặp liền nhau (`"你 好"`). Chỉ nằm trên máy.
     learned: HashMap<String, u32>,
+    rotrix: Rotrix,
+    memory: Option<Memory>,
+    /// Đang ở ô mật khẩu hoặc cửa sổ ẩn danh: không học gì.
+    pub private: bool,
     /// Nghĩa tiếng Việt → từ Trung hay dùng nhất. Chỉ dựng khi cần dịch dự phòng.
     reverse: std::sync::OnceLock<HashMap<String, String>>,
 }
@@ -73,7 +79,11 @@ struct Match {
     missing: u32,
 }
 
-const COST_WEIGHT: i64 = 400;
+/// `cost` tính bằng phần: gõ tắt một âm là `SHORT`, lẫn z/zh, c/ch, s/sh là `SLIP`. Lẫn âm là
+/// chuyện thường ở người Việt nên phạt nhẹ, để 老师 thắng 老死 trong câu.
+const COST_WEIGHT: i64 = 100;
+const SHORT: u32 = 4;
+const SLIP: u32 = 1;
 /// Mỗi từ thêm vào câu bị trừ chừng này, nên từ dài thắng chuỗi chữ rời.
 const WORD_PENALTY: i64 = 1300;
 
@@ -84,6 +94,9 @@ impl Engine {
             options: Options::default(),
             lang: Lang::load(),
             learned: HashMap::new(),
+            rotrix: Rotrix::default(),
+            memory: None,
+            private: false,
             reverse: std::sync::OnceLock::new(),
         }
     }
@@ -92,11 +105,66 @@ impl Engine {
         &self.dict
     }
 
-    /// Ghi nhận `word` vừa được chèn sau `prev`.
-    pub fn learn(&mut self, prev: Option<&str>, word: &str) {
+    /// Ghi nhận `word` vừa được chèn sau `before`. Gọi `save` khi xong một lượt.
+    pub fn learn(&mut self, before: &[Word], word: &str) {
+        if self.private {
+            return;
+        }
+        let before = &before[before.len().saturating_sub(SPAN)..];
+        self.count(before.last().map(|w| w.text.as_str()), word);
+        self.rotrix.remember(before, word);
+        if let Some(m) = &mut self.memory {
+            m.note(before, word);
+        }
+    }
+
+    fn count(&mut self, prev: Option<&str>, word: &str) {
         for key in [word.to_string(), format!("{} {word}", prev.unwrap_or("^"))] {
             let n = self.learned.entry(key).or_default();
             *n = n.saturating_add(1);
+        }
+    }
+
+    /// Nạp thói quen từ `folder` và từ nay tự ghi vào đó.
+    pub fn open_memory(&mut self, folder: &std::path::Path) {
+        let (memory, counts, notes, counted) = Memory::open(folder);
+        self.import_learned(&counts);
+        for (i, line) in notes.iter().enumerate() {
+            let Some((before, word)) = line.split_once('\t') else {
+                continue;
+            };
+            let before: Vec<Word> = before
+                .split_whitespace()
+                .map(|w| {
+                    self.dict
+                        .find(w)
+                        .map_or_else(|| unknown(w), |e| self::word(&e))
+                })
+                .collect();
+            if i >= counted {
+                self.count(before.last().map(|w| w.text.as_str()), word);
+            }
+            self.rotrix.remember(&before, word);
+        }
+        if notes.len() > 2 * SLOTS {
+            memory.fold(&self.export_learned(), &notes[notes.len() - SLOTS..]);
+        }
+        self.memory = Some(memory);
+    }
+
+    /// Ghi những gì vừa học xuống máy, chỉ nối vào cuối tệp.
+    pub fn save(&mut self) {
+        if let Some(m) = &mut self.memory {
+            m.save();
+        }
+    }
+
+    /// Quên hết thói quen, cả trong bộ nhớ lẫn trên máy.
+    pub fn forget(&mut self) {
+        self.learned.clear();
+        self.rotrix = Rotrix::default();
+        if let Some(m) = &mut self.memory {
+            m.erase();
         }
     }
 
@@ -183,38 +251,35 @@ impl Engine {
     }
 
     /// Ứng viên cho `input` (chỉ gồm `a-z` và `'`), tốt nhất đứng trước.
-    /// `prev` là từ ngay trước con trỏ, dùng để chọn chữ đồng âm hợp ngữ cảnh.
-    pub fn candidates(&self, input: &str, prev: Option<&Word>, limit: usize) -> Vec<Candidate> {
-        self.search(input, prev, limit, true)
+    /// `before` là các từ của câu đứng trước con trỏ, để chọn chữ đồng âm hợp ngữ cảnh.
+    pub fn candidates(&self, input: &str, before: &[Word], limit: usize) -> Vec<Candidate> {
+        self.search(input, before, limit, true)
     }
 
     /// Ứng viên tốt nhất cho một đoạn đã gõ đủ âm, không đoán thêm âm nào.
-    pub(crate) fn settled(&self, input: &str, prev: Option<&Word>) -> Option<Candidate> {
-        self.search(input, prev, 1, false).into_iter().next()
+    pub(crate) fn settled(&self, input: &str, before: &[Word]) -> Option<Candidate> {
+        self.search(input, before, 1, false).into_iter().next()
     }
 
-    fn search(
-        &self,
-        input: &str,
-        prev: Option<&Word>,
-        limit: usize,
-        guess: bool,
-    ) -> Vec<Candidate> {
+    fn search(&self, input: &str, before: &[Word], limit: usize, guess: bool) -> Vec<Candidate> {
+        let prev = before.last();
         let lead = input.len() - input.trim_start_matches('\'').len();
         let body = &input[lead..];
         if body.is_empty() {
             return Vec::new();
         }
         let seg = Segmentation::new(body);
+        let recall = self.rotrix.attend(before);
+        let recalled = |e: &Entry| recall.get(e.simplified).copied().unwrap_or(0);
         let mut scored: Vec<(i64, Entry, Kind, usize)> = Vec::new();
         let mut has_exact = false;
         for (entry, found) in self.matches(body) {
-            let weight = self.weight(&entry) + self.context(prev, &entry);
+            let weight = self.weight(&entry) + self.context(prev, &entry) + recalled(&entry);
             let best = found
                 .into_iter()
                 .filter_map(|m| {
                     let rest = seg.cost_from(m.consumed)?;
-                    let cost = i64::from(m.cost + rest) * COST_WEIGHT;
+                    let cost = i64::from(m.cost + rest * SHORT) * COST_WEIGHT;
                     let (kind, base) = if m.missing > 0 {
                         (Kind::Completion, 2700 + weight - i64::from(m.missing) * 150)
                     } else if m.consumed == body.len() {
@@ -235,15 +300,27 @@ impl Engine {
         scored.sort_by_key(|s| std::cmp::Reverse(s.0));
 
         let mut out = Vec::new();
-        if !has_exact {
-            if let Some((cost, sentences)) = self.sentence(body, prev, guess) {
+        // Có từ khớp trọn vẫn ghép câu: 我是 phải thắng 卧室. Từ đơn cũng dự thi trong đó, thắng
+        // thì `sentence` trả về None và thứ tự giữ nguyên.
+        if let Some((cost, sentences)) = self.sentence(body, prev, &recall, guess) {
+            if !has_exact || cost == 0 {
                 // Câu phải đoán chữ tắt thì nhường một từ khớp trọn phần gõ.
                 let word_first = cost > 0 && scored.first().is_some_and(|s| s.2 != Kind::Partial);
                 if word_first {
                     let (_, e, kind, consumed) = scored.remove(0);
                     out.push(self.to_candidate(&e, kind, consumed));
                 }
-                out.extend(sentences);
+                // Ghép ra đúng một từ có sẵn thì lấy từ đó, để 你好 là "xin chào" chứ không
+                // phải "bạn · tốt".
+                let same = |s: &(i64, Entry, Kind, usize)| {
+                    s.2 == Kind::Exact && self.text(&s.1) == sentences[0].text
+                };
+                let skip = scored.iter().position(same).map_or(0, |i| {
+                    let (_, e, kind, consumed) = scored.remove(i);
+                    out.push(self.to_candidate(&e, kind, consumed));
+                    1
+                });
+                out.extend(sentences.into_iter().skip(skip));
             }
         }
         let mut seen: HashSet<String> = out.iter().map(|c: &Candidate| c.text.clone()).collect();
@@ -269,6 +346,7 @@ impl Engine {
         &self,
         input: &str,
         prev: Option<&Word>,
+        recall: &HashMap<&str, i64>,
         guess: bool,
     ) -> Option<(u32, Vec<Candidate>)> {
         struct Node<'a> {
@@ -308,7 +386,8 @@ impl Engine {
                     continue;
                 }
                 let context = if i == 0 {
-                    Some((self.context(prev, &entry), None))
+                    let recalled = recall.get(entry.simplified).copied().unwrap_or(0);
+                    Some((self.context(prev, &entry) + recalled, None))
                 } else {
                     beams[i]
                         .iter()
@@ -416,6 +495,26 @@ impl Engine {
         self.predict_above(80, context, limit)
     }
 
+    /// Từ để mở đầu khi ô nhập còn trống: những từ bạn hay mở đầu câu, rồi tới từ thông dụng.
+    pub fn starters(&self, limit: usize) -> Vec<Candidate> {
+        const COMMON: &str = "你好 我 请问 谢谢 你 今天 好的 不好意思 我们 明天 早上好 可以";
+        let mut mine: Vec<(&str, u32)> = self
+            .learned
+            .iter()
+            .filter_map(|(k, n)| Some((k.strip_prefix("^ ")?, *n)))
+            .collect();
+        mine.sort_by_key(|(w, n)| (std::cmp::Reverse(*n), *w));
+        let mut seen = HashSet::new();
+        mine.iter()
+            .map(|m| m.0)
+            .chain(COMMON.split(' '))
+            .filter(|w| seen.insert(*w))
+            .filter_map(|w| self.dict.find(w))
+            .take(limit)
+            .map(|e| self.to_candidate(&e, Kind::Prediction, 0))
+            .collect()
+    }
+
     /// Như `predict` nhưng chỉ lấy cặp từ hay đi cùng hoặc thói quen của người dùng, không
     /// đoán chung chung theo từ loại. Dùng khi một phím là nhận ngay từ đoán.
     pub fn predict_sure(&self, context: &[Word], limit: usize) -> Vec<Candidate> {
@@ -445,6 +544,7 @@ impl Engine {
             .map(|c| self.lang.affinity(Some(prev), "", char::from(c)))
             .collect();
         let join = |pos: char| joins.get(pos as usize).copied().unwrap_or(0);
+        let recall = self.rotrix.attend(context);
         let mut scored: Vec<(i64, Entry)> = self
             .dict
             .entries()
@@ -455,6 +555,7 @@ impl Engine {
                 } else {
                     join(e.pos) + pairs.get(e.simplified).copied().unwrap_or(0)
                 };
+                context += recall.get(e.simplified).copied().unwrap_or(0);
                 if expects(e.simplified) && prev.pos != 'c' {
                     context += 400;
                 }
@@ -525,6 +626,32 @@ impl Engine {
             .collect()
     }
 
+    /// Chữ Hán cho mấy tiếng Việt cuối của `line`, và số ký tự chúng chiếm ở cuối dòng.
+    /// Lấy cụm dài nhất có nghĩa khớp trọn: `tôi muốn cảm ơn` → 谢谢, 6 ký tự.
+    pub fn from_vietnamese(&self, line: &str, limit: usize) -> (usize, Vec<Candidate>) {
+        let tail = line
+            .rsplit(|c: char| c.is_ascii_punctuation() || c == '\n' || c >= '\u{2e80}')
+            .next()
+            .unwrap_or("");
+        let starts: Vec<usize> = tail
+            .split_whitespace()
+            .map(|w| w.as_ptr() as usize - tail.as_ptr() as usize)
+            .collect();
+        for &at in &starts[starts.len().saturating_sub(4)..] {
+            let phrase = tail[at..].trim_end();
+            let found = self.lookup(phrase, limit);
+            let plain = strip_vietnamese(&phrase.to_lowercase());
+            let whole = |c: &Candidate| {
+                let mut parts = c.gloss.split([';', ',', '(']).chain([c.hanviet.as_str()]);
+                parts.any(|g| strip_vietnamese(&g.trim().to_lowercase()) == plain)
+            };
+            if found.first().is_some_and(whole) {
+                return (tail[at..].chars().count(), found);
+            }
+        }
+        (0, Vec::new())
+    }
+
     /// Ghép nghĩa từng cụm trong từ điển thành bản nháp tiếng Trung, dùng khi máy không có
     /// bộ dịch. Không đúng ngữ pháp như dịch thật. `None`: quá nửa số tiếng không tra được.
     pub fn draft(&self, vietnamese: &str) -> Option<String> {
@@ -579,14 +706,14 @@ impl Engine {
     /// Học các từ trong một câu người dùng đã nhận là đúng, để lần sau gợi ý trúng hơn.
     pub fn learn_sentence(&mut self, text: &str) {
         for s in crate::sentences(text) {
-            let mut prev: Option<String> = None;
-            for w in self.read_context(s.trim_end_matches(|c: char| !c.is_alphanumeric())) {
+            let words = self.read_context(s.trim_end_matches(|c: char| !c.is_alphanumeric()));
+            for (i, w) in words.iter().enumerate() {
                 if self.dict.find(&w.text).is_some() {
-                    self.learn(prev.as_deref(), &w.text);
-                    prev = Some(w.text);
+                    self.learn(&words[..i], &w.text);
                 }
             }
         }
+        self.save();
     }
 
     /// Mẹo ngữ pháp cho câu đang gõ.
@@ -629,7 +756,7 @@ impl Engine {
         if typed == full && c.words.len() == 1 && syllables.len() > 1 {
             let short: String = syllables.iter().map(|s| &s[..1]).collect();
             let found = self
-                .candidates(&short, None, 5)
+                .candidates(&short, &[], 5)
                 .iter()
                 .any(|x| x.text == c.text);
             return found.then(|| format!("Gõ tắt: {short}"));
@@ -744,6 +871,13 @@ fn word(e: &Entry) -> Word {
     }
 }
 
+fn unknown(text: &str) -> Word {
+    Word {
+        text: text.to_string(),
+        pos: '?',
+    }
+}
+
 fn boost(n: u32, step: f64, cap: f64) -> i64 {
     (f64::from(n.saturating_add(1)).log2() * step).min(cap) as i64
 }
@@ -785,7 +919,7 @@ fn match_word(key: &str, input: &str, fuzzy: bool, used: usize, cost: u32, out: 
         step(syl.len(), 0);
     }
     if let Some(s) = swapped.as_deref().filter(|s| input.starts_with(s)) {
-        step(s.len(), 1);
+        step(s.len(), SLIP);
     }
     if syl.len() > 1 {
         step_initials(syl, input, &mut step);
@@ -795,7 +929,7 @@ fn match_word(key: &str, input: &str, fuzzy: bool, used: usize, cost: u32, out: 
     if input.len() > 1 && !matches!(input, "zh" | "ch" | "sh") {
         let extra = match (typing(syl), swapped.as_deref().is_some_and(typing)) {
             (true, _) => 0,
-            (_, true) => 1,
+            (_, true) => SLIP,
             _ => return,
         };
         out.push(Match {
@@ -812,9 +946,9 @@ fn step_initials(syl: &str, input: &str, step: &mut impl FnMut(usize, u32)) {
         return;
     }
     if syl.as_bytes()[1] == b'h' && input.as_bytes().get(1) == Some(&b'h') {
-        step(2, 1);
+        step(2, SHORT);
     } else {
-        step(1, 1);
+        step(1, SHORT);
     }
 }
 

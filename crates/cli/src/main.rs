@@ -99,7 +99,7 @@ fn bench(text: String) -> Result<()> {
     let start = std::time::Instant::now();
     for i in 1..=keys.len() {
         let t = std::time::Instant::now();
-        std::hint::black_box(engine.candidates(&keys[..i], None, 50));
+        std::hint::black_box(engine.candidates(&keys[..i], &[], 50));
         worst = worst.max(t.elapsed());
     }
     println!(

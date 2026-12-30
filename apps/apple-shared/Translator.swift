@@ -1,7 +1,7 @@
 import Foundation
 import Translation
 
-/// Dịch Việt → Trung bằng bộ dịch có sẵn của macOS 26, chạy ngay trên máy.
+/// Dịch Việt → Trung bằng bộ dịch có sẵn của macOS 26 và iOS 26, chạy ngay trên máy.
 /// Mỗi lúc chỉ dịch một câu; gõ tiếp thì bản mới nhất được dịch kế.
 @MainActor
 final class Translator {
@@ -43,10 +43,19 @@ final class Translator {
         if !running { next() }
     }
 
+    /// Dịch một câu rồi trả về, `nil` nếu máy không dịch được.
+    func once(_ text: String) async -> String? {
+        if let old = known[text] { return old }
+        guard #available(macOS 26, iOS 26, *) else { return nil }
+        let done = await firstResult(within: 8, of: Task { @MainActor in try? await translate(text) })
+        if let done { known[text] = done } else { session = nil }
+        return done
+    }
+
     private func next() {
         guard let text = waiting else { return }
         waiting = nil
-        guard #available(macOS 26, *) else { onFailure(.unsupported); return }
+        guard #available(macOS 26, iOS 26, *) else { onFailure(.unsupported); return }
         running = true
         Task {
             // Gom các phím gõ sát nhau thành một lần dịch.
@@ -81,11 +90,29 @@ final class Translator {
         }
     }
 
-    @available(macOS 26, *)
+    @available(macOS 26, iOS 26, *)
     private func translate(_ text: String) async throws -> String {
         let s = session as? TranslationSession ?? TranslationSession(
             installedSource: Locale.Language(identifier: "vi"), target: Locale.Language(identifier: "zh-Hans"))
         session = s
         return try await s.translate(text).targetText
+    }
+}
+
+/// Đợi tối đa `seconds`. Không chờ việc đã bị huỷ dừng hẳn, vì có việc không chịu dừng.
+@MainActor
+func firstResult<T: Sendable>(within seconds: Double, of work: Task<T?, Never>) async -> T? {
+    await withCheckedContinuation { done in
+        var open = true
+        func finish(_ value: T?) {
+            guard open else { return }
+            open = false
+            done.resume(returning: value)
+        }
+        Task { @MainActor in finish(await work.value) }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9))
+            finish(nil)
+        }
     }
 }

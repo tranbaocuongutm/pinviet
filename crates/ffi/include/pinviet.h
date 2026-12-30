@@ -22,12 +22,14 @@ bool pv_is_composing(const PvEngine *);
 void pv_set_context(PvEngine *, const char *text_before_cursor);
 
 char *pv_state(PvEngine *, size_t limit);
+char *pv_starters(PvEngine *, size_t limit);
 size_t pv_update(PvEngine *, size_t limit);
 char *pv_preedit(const PvEngine *);
 char *pv_candidate(const PvEngine *, size_t index, uint32_t field);
 char *pv_tip_text(const PvEngine *, size_t index);
 
 char *pv_lookup(PvEngine *, const char *vietnamese, size_t limit);
+char *pv_from_vietnamese(const PvEngine *, const char *line, size_t limit); // {used, candidates}
 char *pv_annotate(PvEngine *, const char *chinese, const char *variant, const char *query, size_t limit);
 char *pv_restyle(const char *text, size_t style);
 bool pv_keeps_meaning(const char *source, const char *rewrite);
@@ -47,6 +49,9 @@ void pv_set_options(PvEngine *, bool traditional, bool fuzzy);
 char *pv_review(const PvEngine *, size_t limit);
 char *pv_export_learned(const PvEngine *);
 void pv_import_learned(PvEngine *, const char *);
+void pv_open_memory(PvEngine *, const char *folder);
+void pv_set_private(PvEngine *, bool);
+void pv_forget(PvEngine *);
 
 typedef struct PvTelex PvTelex; // gõ tiếng Việt, độc lập với PvEngine
 PvTelex *pv_telex_new(void);

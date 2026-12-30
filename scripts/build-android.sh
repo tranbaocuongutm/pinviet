@@ -22,13 +22,13 @@ P
     "target/$rust/release/libpinviet.a" -Wl,-z,max-page-size=16384 -Wl,--gc-sections -Wl,-s -Wl,--no-undefined -lm -ldl \
     -o "$OUT/apk/lib/$abi/libpinviet_jni.so"
 done
-cp data/ghi-cong.txt "$OUT/apk/assets/"
+cp data/ghi-cong.txt assets/tieng/*.wav "$OUT/apk/assets/"
 if [ -f data/dict.txt ]; then cp data/dict.txt data/NOTICE.md "$OUT/apk/assets/"; fi
 
 "$BT/aapt2" compile --dir apps/android/res -o "$OUT/res.zip"
 "$BT/aapt2" link -I "$JAR" --manifest apps/android/AndroidManifest.xml --replace-version \
-  --version-name "${PINVIET_VERSION:-0.1.0}" --version-code "${PINVIET_BUILD:-1}" -A "$OUT/apk/assets" -o "$OUT/raw.apk" "$OUT/res.zip"
-javac -nowarn --release 11 -cp "$JAR" -d "$OUT/classes" apps/android/java/org/pinviet/ime/*.java
+  --version-name "${PINVIET_VERSION:-0.1.0}" --version-code "${PINVIET_BUILD:-1}" -A "$OUT/apk/assets" -0 wav --java "$OUT/gen" -o "$OUT/raw.apk" "$OUT/res.zip"
+javac -nowarn --release 11 -cp "$JAR" -d "$OUT/classes" apps/android/java/org/pinviet/ime/*.java "$OUT/gen/org/pinviet/ime/R.java"
 "$BT/d8" --release --min-api 26 --lib "$JAR" --output "$OUT/apk" $(find "$OUT/classes" -name '*.class')
 (cd "$OUT/apk" && zip -q -r ../raw.apk classes.dex lib)
 "$BT/zipalign" -f -P 16 4 "$OUT/raw.apk" "$OUT/aligned.apk"

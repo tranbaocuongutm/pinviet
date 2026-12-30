@@ -5,6 +5,11 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
+    SWIFT_OBJC_BRIDGING_HEADER: ../../crates/ffi/include/pinviet.h
+    # Nối thẳng tệp .a để lõi Rust nằm trong app; -lpinviet sẽ chọn nhầm .dylib.
+    "OTHER_LDFLAGS[sdk=iphoneos*]": '"$(SRCROOT)/../../target/aarch64-apple-ios/release/libpinviet.a"'
+    "OTHER_LDFLAGS[sdk=iphonesimulator*]": '"$(SRCROOT)/../../target/aarch64-apple-ios-sim/release/libpinviet.a"'
+    ARCHS: arm64
     MARKETING_VERSION: 0.1.0
     CURRENT_PROJECT_VERSION: 1
 targets:
@@ -13,7 +18,9 @@ targets:
     platform: iOS
     sources:
       - App
-      - ../apple-shared/Credits.swift
+      - ../apple-shared
+      - ../macos/Shared
+      - {path: PrivacyInfo.xcprivacy, buildPhase: resources}
       - {path: ../../data/ghi-cong.txt, buildPhase: resources}
     dependencies: [{target: Keyboard}]
     settings:
@@ -22,27 +29,37 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: PinViet
+        CFBundleDevelopmentRegion: vi
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        ITSAppUsesNonExemptEncryption: false
+        LSApplicationCategoryType: public.app-category.education
+        NSMicrophoneUsageDescription: PinViet nghe câu bạn nói ở trang Nói để chuyển thành chữ và dịch sang tiếng Trung.
+        NSSpeechRecognitionUsageDescription: PinViet chuyển câu bạn nói thành chữ. Nếu iPhone chưa nhận dạng được tiếng đó ngay trên máy, âm thanh được gửi tới Apple để nhận dạng.
   Keyboard:
     type: app-extension
     platform: iOS
     sources:
       - Keyboard
       - ../apple-shared
+      - ../macos/Shared/Prefs.swift
+      - ../macos/Shared/Fix.swift
+      - {path: PrivacyInfo.xcprivacy, buildPhase: resources}
+      - {path: ../../assets/tieng, buildPhase: resources, type: group}
       - {path: ../../data/dict.txt, buildPhase: resources, optional: true}
       - {path: ../../data/NOTICE.md, buildPhase: resources}
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.pinviet.ios.keyboard
-        SWIFT_OBJC_BRIDGING_HEADER: ../../crates/ffi/include/pinviet.h
-        # Nối thẳng tệp .a để lõi Rust nằm trong bàn phím; -lpinviet sẽ chọn nhầm .dylib.
-        "OTHER_LDFLAGS[sdk=iphoneos*]": '"$(SRCROOT)/../../target/aarch64-apple-ios/release/libpinviet.a"'
-        "OTHER_LDFLAGS[sdk=iphonesimulator*]": '"$(SRCROOT)/../../target/aarch64-apple-ios-sim/release/libpinviet.a"'
-        ARCHS: arm64
     info:
       path: Keyboard/Info.plist
       properties:
         CFBundleDisplayName: PinViet 拼音
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.keyboard-service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController

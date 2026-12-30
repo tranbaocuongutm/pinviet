@@ -74,6 +74,33 @@ Bản iPhone chạy trên máy thật: `cargo build --release -p pinviet-ffi --t
 - `apps/macos`: `Sources` là bộ gõ, `App` là app cài đặt và tuỳ chỉnh, `Shared` dùng chung
 - `apps/`: bàn phím của từng hệ, `apps/web` là bản dùng thử
 
+## Rotrix Transformer
+
+Rotrix (rotary + matrix) là trí nhớ cá nhân có ngữ cảnh, nằm ở `crates/core/src/rotrix.rs` và `memory.rs`.
+
+**Nó là gì.** Một lớp chú ý (attention) với mã hoá vị trí xoay (rotary), đúng phép tính mà các mô hình Transformer dùng, nhưng chạy trên lịch sử gõ của chính người dùng.
+
+**Nó không phải là gì.** Không phải mô hình ngôn ngữ lớn, không có trọng số được huấn luyện, không tự viết câu. Nhờ vậy nó học ngay từ lần chọn đầu tiên và quên được hoàn toàn.
+
+Mỗi lần chèn một từ:
+
+1. Tối đa 4 từ đứng trước thành một **khoá**: vectơ 64 chiều, sinh từ mã băm của chữ và từ loại, mỗi từ xoay một góc theo khoảng cách tới con trỏ. Cùng những từ đó mà khác thứ tự thì ra khoá khác.
+2. Từ vừa chèn là **giá trị** của khoá đó.
+
+Khi gõ tiếp:
+
+1. Ngữ cảnh hiện tại thành **câu hỏi**, so với mọi khoá cùng lúc.
+2. Khoá càng giống và càng mới thì càng nặng, cộng dồn theo softmax. Một phần được chừa cho "không nhớ gì", để từ mới gặp một lần chưa lấn át từ điển.
+3. Kết quả là điểm cộng cho từng từ. Điểm này gộp với tần suất, cặp từ và ngữ pháp để xếp thứ tự gợi ý.
+
+Dùng phần cứng thế nào:
+
+- Khoá là số nguyên 8 bit nằm liền nhau trong RAM, 8.192 ô hết 512 KB, để trình biên dịch dùng được lệnh vectơ của CPU. Đầy thì đè lên ô cũ nhất.
+- Đo trên một máy Mac: khoảng 25 micro giây mỗi lần hỏi khi đầy ô. Tự đo: `cargo test --release -p pinviet-core -- --ignored --nocapture`.
+- Trên đĩa là tệp chữ `rotrix.log` chỉ ghi nối đuôi, mất điện giữa chừng thì hỏng nhiều nhất dòng cuối. Dòng cũ được gộp thành số đếm trong `learned.txt`.
+
+Riêng tư: hai tệp này chỉ nằm trên máy. Ô mật khẩu và ô ẩn danh trên Android không được học. Nút quên trong cài đặt xoá cả hai.
+
 ## Từ điển
 
 `scripts/build-dict.sh` tạo `data/dict.txt` với khoảng 119.000 mục, từ [CVDICT](https://github.com/ph0ngp/CVDICT) và tần suất, từ loại của [jieba](https://github.com/fxsjy/jieba). Tệp khác cùng định dạng CC-CEDICT cũng nạp được bằng `pinviet import`.

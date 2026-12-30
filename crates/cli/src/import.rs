@@ -269,19 +269,19 @@ mod tests {
         let (text, skipped) = convert(cedict, "绿茶 100 n\n名片 900 n\n行 9000 v\n行人 900 n\n");
         assert_eq!(skipped, 2);
         let e = Engine::new(Dict::parse(text).unwrap());
-        let c = &e.candidates("lvcha", None, 5)[0];
+        let c = &e.candidates("lvcha", &[], 5)[0];
         assert_eq!(
             (c.text.as_str(), c.pinyin.as_str(), c.gloss.as_str()),
             ("绿茶", "lǜ chá", "trà xanh")
         );
         assert_eq!(c.hanviet, "lục trà");
-        assert_eq!(e.candidates("nihao", None, 1)[0].gloss, "xin chào");
+        assert_eq!(e.candidates("nihao", &[], 1)[0].gloss, "xin chào");
         assert_eq!(
-            e.candidates("mingpian", None, 1)[0].gloss,
+            e.candidates("mingpian", &[], 1)[0].gloss,
             "danh thiếp; thiếp"
         );
         assert_eq!(
-            e.candidates("xian", None, 9)
+            e.candidates("xian", &[], 9)
                 .iter()
                 .find(|c| c.text == "线")
                 .unwrap()

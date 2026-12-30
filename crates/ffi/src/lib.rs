@@ -207,6 +207,15 @@ pub unsafe extern "C" fn pv_state(p: &mut PvEngine, limit: usize) -> *mut c_char
     give(out)
 }
 
+/// Từ mở đầu câu cho ô nhập còn trống, dạng JSON. Chọn bằng `pv_select` như thường.
+#[no_mangle]
+pub extern "C" fn pv_starters(p: &mut PvEngine, limit: usize) -> *mut c_char {
+    p.shown = p.engine.starters(limit);
+    let mut out = String::new();
+    candidates_json(&mut out, &p.shown);
+    give(out)
+}
+
 /// Bản không cần JSON, cho mã C/C++: tính lại danh sách, trả số ứng viên.
 #[no_mangle]
 pub unsafe extern "C" fn pv_update(p: &mut PvEngine, limit: usize) -> usize {
@@ -266,6 +275,21 @@ pub unsafe extern "C" fn pv_lookup(
     give(out)
 }
 
+/// Chữ Hán cho mấy tiếng Việt cuối dòng: `{"used": số ký tự, "candidates": [...]}`.
+/// Không đụng tới phần đang gõ.
+#[no_mangle]
+pub unsafe extern "C" fn pv_from_vietnamese(
+    p: &PvEngine,
+    line: *const c_char,
+    limit: usize,
+) -> *mut c_char {
+    let (used, list) = p.engine.from_vietnamese(take(line), limit);
+    let mut out = format!("{{\"used\":{used},\"candidates\":");
+    candidates_json(&mut out, &list);
+    out.push('}');
+    give(out)
+}
+
 /// Danh sách cho kiểu gõ dịch: câu `chinese` kèm chú thích, rồi các từ tra được từ `query`
 /// (NULL thì thôi). `variant` là cách viết khác của câu, NULL nếu không có. Trả JSON như `pv_lookup`; `pv_tips` và `pv_select` dùng tiếp được.
 #[no_mangle]
@@ -315,7 +339,7 @@ pub unsafe extern "C" fn pv_draft(p: &PvEngine, vietnamese: *const c_char) -> *m
         .map_or(std::ptr::null_mut(), give)
 }
 
-/// Học một câu người dùng đã nhận là đúng. Nhớ gọi `pv_export_learned` để lưu.
+/// Học một câu người dùng đã nhận là đúng.
 #[no_mangle]
 pub unsafe extern "C" fn pv_learn(p: &mut PvEngine, text: *const c_char) {
     p.engine.learn_sentence(take(text));
@@ -471,7 +495,25 @@ pub unsafe extern "C" fn pv_review(p: &PvEngine, limit: usize) -> *mut c_char {
     give(out)
 }
 
-/// Dữ liệu đã học, để ứng dụng tự lưu trên máy.
+/// Nạp thói quen từ thư mục này và từ nay tự ghi vào đó, xem `rotrix`.
+#[no_mangle]
+pub unsafe extern "C" fn pv_open_memory(p: &mut PvEngine, folder: *const c_char) {
+    p.engine.open_memory(std::path::Path::new(take(folder)));
+}
+
+/// Bật ở ô mật khẩu và cửa sổ ẩn danh: không học gì.
+#[no_mangle]
+pub extern "C" fn pv_set_private(p: &mut PvEngine, on: bool) {
+    p.engine.private = on;
+}
+
+/// Quên hết thói quen, cả tệp trên máy.
+#[no_mangle]
+pub extern "C" fn pv_forget(p: &mut PvEngine) {
+    p.engine.forget();
+}
+
+/// Dữ liệu đã học, cho nơi không có tệp như trang web.
 #[no_mangle]
 pub unsafe extern "C" fn pv_export_learned(p: &PvEngine) -> *mut c_char {
     give(p.engine.export_learned())

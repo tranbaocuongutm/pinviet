@@ -13,7 +13,17 @@ final class Native {
     static native byte[] tipText(long p, int index);
     static native byte[] select(long p, int index);
     static native byte[] commitRaw(long p);
-    static native byte[] exportLearned(long p);
-    static native void importLearned(long p, byte[] text);
+    static native byte[] starters(long p, int limit);
+    static native void options(long p, boolean traditional, boolean fuzzy, boolean guess);
+    static native void setPrivate(long p, boolean on);
+    static native void forget(long p);
+    static native void openMemory(long p, byte[] folder);
+    static native byte[] ask(long p, int what, byte[] text);
+    static native long telexNew();
+    static native void telexFree(long p);
+    static native boolean telexInput(long p, int ch);
+    static native boolean telexBackspace(long p);
+    static native void telexClear(long p);
+    static native byte[] telexText(long p);
     private Native() {}
 }

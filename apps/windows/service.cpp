@@ -171,7 +171,6 @@ private:
     TfClientId client_ = 0;
     DWORD cookie_ = TF_INVALID_COOKIE;
     PvEngine *engine_ = nullptr;
-    std::wstring learned_;
     ITfContext *context_ = nullptr;
     ITfComposition *composition_ = nullptr;
     CandidateWindow window_;
@@ -189,11 +188,10 @@ private:
             data = std::wstring(roaming) + L"\\PinViet";
             CreateDirectoryW(data.c_str(), nullptr);
         }
-        learned_ = data + L"\\learned.txt";
         std::string dict = read_file(dir + L"dict.txt"), mine = read_file(data + L"\\tu-rieng.txt");
         engine_ = pv_new(dict.empty() ? nullptr : dict.c_str(), mine.c_str());
         if (!engine_) engine_ = pv_new(nullptr, mine.c_str());
-        pv_import_learned(engine_, read_file(learned_).c_str());
+        pv_open_memory(engine_, narrow(data).c_str());
     }
 
     void set_context(ITfContext *ctx) {
@@ -253,6 +251,9 @@ private:
             case VK_ESCAPE: pv_clear(engine_); return refresh(ctx);
             case VK_RETURN: commit(ctx, take(pv_commit_raw(engine_))); return window_.hide();
             case VK_SPACE:
+                // Không có gợi ý (github) thì giữ nguyên chữ đã gõ.
+                if (cells_.empty()) { commit(ctx, take(pv_commit_raw(engine_)) + L" "); return window_.hide(); }
+                [[fallthrough]];
             case VK_TAB: return pick(ctx, selected_);
             case VK_LEFT: return move(ctx, -1);
             case VK_RIGHT: return move(ctx, 1);
@@ -286,9 +287,6 @@ private:
         if (i < 0 || i >= (int)cells_.size()) return;
         if (char *text = pv_select(engine_, i)) {
             commit(ctx, take(text));
-            char *learned = pv_export_learned(engine_);
-            std::ofstream(learned_.c_str(), std::ios::binary | std::ios::trunc) << learned;
-            pv_string_free(learned);
             read_context(ctx);
         }
         refresh(ctx);

@@ -2,5 +2,5 @@
 <input-method xmlns:android="http://schemas.android.com/apk/res/android"
     android:settingsActivity="org.pinviet.ime.SetupActivity" android:supportsSwitchingToNextInputMethod="true">
     <subtype android:label="@string/subtype" android:languageTag="zh-CN" android:imeSubtypeLocale="zh_CN"
-        android:imeSubtypeMode="keyboard"/>
+        android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"/>
 </input-method>
