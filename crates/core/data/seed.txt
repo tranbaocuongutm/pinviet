@@ -398,3 +398,122 @@
 衣服||yi1 fu5|y phục|620|n|quần áo
 吃完||chi1 wan2|cật hoàn|460|v|ăn xong
 见|見|jian4|kiến|680|v|gặp, thấy
+
+# Công việc, văn phòng
+上班||shang4 ban1|thượng ban|640|v|đi làm, vào ca
+下班||xia4 ban1|hạ ban|630|v|tan làm
+加班||jia1 ban1|gia ban|590|v|làm thêm giờ
+请假|請假|qing3 jia4|thỉnh giả|540|v|xin nghỉ phép
+开会|開會|kai1 hui4|khai hội|600|v|họp
+会议|會議|hui4 yi4|hội nghị|610|n|cuộc họp
+经理|經理|jing1 li3|kinh lý|610|n|giám đốc, quản lý
+合同||he2 tong5|hợp đồng|580|n|hợp đồng
+工资|工資|gong1 zi1|công tư|590|n|tiền lương
+面试|面試|mian4 shi4|diện thí|540|v|phỏng vấn xin việc
+简历|簡歷|jian3 li4|giản lịch|510|n|sơ yếu lý lịch
+办公室|辦公室|ban4 gong1 shi4|biện công thất|580|n|văn phòng
+报告|報告|bao4 gao4|báo cáo|600|n|báo cáo
+项目|項目|xiang4 mu4|hạng mục|620|n|dự án, hạng mục
+计划|計劃|ji4 hua4|kế hoạch|630|n|kế hoạch
+任务|任務|ren4 wu5|nhiệm vụ|600|n|nhiệm vụ
+辞职|辭職|ci2 zhi2|từ chức|490|v|xin nghỉ việc
+出差||chu1 chai1|xuất sai|510|v|đi công tác
+
+# Mua bán, tiền bạc
+打折||da3 zhe2|đả chiết|520|v|giảm giá
+付款||fu4 kuan3|phó khoản|560|v|trả tiền
+现金|現金|xian4 jin1|hiện kim|540|n|tiền mặt
+信用卡||xin4 yong4 ka3|tín dụng ca|520|n|thẻ tín dụng
+发票|發票|fa1 piao4|phát phiếu|530|n|hoá đơn
+超市||chao1 shi4|siêu thị|570|n|siêu thị
+市场|市場|shi4 chang3|thị trường|640|n|chợ, thị trường
+质量|質量|zhi4 liang4|chất lượng|620|n|chất lượng
+订单|訂單|ding4 dan1|đính đơn|560|n|đơn đặt hàng
+退货|退貨|tui4 huo4|thoái hoá|480|v|trả hàng
+发货|發貨|fa1 huo4|phát hoá|510|v|gửi hàng đi
+快递|快遞|kuai4 di4|khoái đệ|580|n|chuyển phát nhanh
+仓库|倉庫|cang1 ku4|thương khố|500|n|kho hàng
+样品|樣品|yang4 pin3|dạng phẩm|480|n|hàng mẫu
+优惠|優惠|you1 hui4|ưu huệ|530|n|ưu đãi
+
+# Ăn uống
+菜单|菜單|cai4 dan1|thái đơn|530|n|thực đơn
+点菜|點菜|dian3 cai4|điểm thái|500|v|gọi món
+饺子|餃子|jiao3 zi5|giảo tử|510|n|sủi cảo
+包子||bao1 zi5|bao tử|500|n|bánh bao
+牛肉||niu2 rou4|ngưu nhục|540|n|thịt bò
+鸡肉|雞肉|ji1 rou4|kê nhục|520|n|thịt gà
+猪肉|豬肉|zhu1 rou4|trư nhục|510|n|thịt lợn
+鸡蛋|雞蛋|ji1 dan4|kê đản|540|n|trứng gà
+蔬菜||shu1 cai4|sơ thái|530|n|rau củ
+果汁||guo3 zhi1|quả trấp|500|n|nước ép trái cây
+筷子||kuai4 zi5|khoái tử|500|n|đũa
+买单|買單|mai3 dan1|mãi đơn|500|v|tính tiền, thanh toán
+外卖|外賣|wai4 mai4|ngoại mại|560|n|đồ ăn giao tận nơi
+
+# Đi lại, du lịch
+火车站|火車站|huo3 che1 zhan4|hoả xa trạm|560|n|ga tàu hoả
+地铁|地鐵|di4 tie3|địa thiết|580|n|tàu điện ngầm
+公交车|公交車|gong1 jiao1 che1|công giao xa|550|n|xe buýt
+出租车|出租車|chu1 zu1 che1|xuất tô xa|550|n|xe taxi
+司机|司機|si1 ji1|tư cơ|560|n|tài xế
+酒店||jiu3 dian4|tửu điếm|580|n|khách sạn
+护照|護照|hu4 zhao4|hộ chiếu|530|n|hộ chiếu
+签证|簽證|qian1 zheng4|thiêm chứng|530|n|thị thực, visa
+行李||xing2 li5|hành lý|530|n|hành lý
+旅行||lü3 xing2|lữ hành|570|v|đi du lịch
+地图|地圖|di4 tu2|địa đồ|560|n|bản đồ
+堵车|堵車|du3 che1|đổ xa|510|v|kẹt xe
+迷路||mi2 lu4|mê lộ|470|v|lạc đường
+左边|左邊|zuo3 bian5|tả biên|540|f|bên trái
+右边|右邊|you4 bian5|hữu biên|540|f|bên phải
+附近||fu4 jin4|phụ cận|580|f|gần đây, quanh đây
+
+# Sức khoẻ
+感冒||gan3 mao4|cảm mạo|540|v|bị cảm
+发烧|發燒|fa1 shao1|phát thiêu|530|v|bị sốt
+咳嗽||ke2 sou5|khái thấu|510|v|ho
+头疼|頭疼|tou2 teng2|đầu đông|520|a|đau đầu
+肚子||du4 zi5|đỗ tử|530|n|bụng
+药店|藥店|yao4 dian4|dược điếm|490|n|hiệu thuốc
+检查|檢查|jian3 cha2|kiểm tra|610|v|kiểm tra, khám
+健康||jian4 kang1|kiện khang|610|a|khoẻ mạnh
+锻炼|鍛煉|duan4 lian4|đoán luyện|540|v|tập thể dục, rèn luyện
+
+# Công nghệ, liên lạc
+密码|密碼|mi4 ma3|mật mã|570|n|mật khẩu
+网站|網站|wang3 zhan4|võng trạm|580|n|trang web
+下载|下載|xia4 zai4|hạ tải|560|v|tải về
+照片||zhao4 pian4|chiếu phiến|580|n|ảnh chụp
+视频|視頻|shi4 pin2|thị tần|600|n|video
+短信||duan3 xin4|đoản tín|520|n|tin nhắn điện thoại
+充电|充電|chong1 dian4|sung điện|520|v|sạc pin
+联系|聯繫|lian2 xi4|liên hệ|620|v|liên lạc, liên hệ
+回复|回復|hui2 fu4|hồi phục|560|v|trả lời tin nhắn
+地址||di4 zhi3|địa chỉ|570|n|địa chỉ
+
+# Cảm xúc, tính cách
+开心|開心|kai1 xin1|khai tâm|610|a|vui vẻ
+难过|難過|nan2 guo4|nan quá|560|a|buồn
+生气|生氣|sheng1 qi4|sinh khí|570|v|tức giận
+担心|擔心|dan1 xin1|đảm tâm|600|v|lo lắng
+紧张|緊張|jin3 zhang1|khẩn trương|580|a|căng thẳng, hồi hộp
+害怕||hai4 pa4|hại phạ|560|v|sợ hãi
+满意|滿意|man3 yi4|mãn ý|570|a|hài lòng
+热情|熱情|re4 qing2|nhiệt tình|560|a|nhiệt tình
+认真|認真|ren4 zhen1|nhận chân|590|a|nghiêm túc, chăm chú
+聪明|聰明|cong1 ming5|thông minh|560|a|thông minh
+努力||nu3 li4|nỗ lực|610|a|cố gắng, chăm chỉ
+无聊|無聊|wu2 liao2|vô liêu|540|a|chán, buồn tẻ
+
+# Từ nối, trạng từ
+而且||er2 qie3|nhi thả|660|c|hơn nữa, mà còn
+然后|然後|ran2 hou4|nhiên hậu|680|c|sau đó
+其实|其實|qi2 shi2|kỳ thực|650|d|thật ra
+当然|當然|dang1 ran2|đương nhiên|650|d|tất nhiên
+大概||da4 gai4|đại khái|580|d|khoảng, chắc là
+马上|馬上|ma3 shang4|mã thượng|620|d|ngay lập tức
+终于|終於|zhong1 yu2|chung vu|610|d|cuối cùng cũng
+突然||tu1 ran2|đột nhiên|610|d|đột nhiên
+经常|經常|jing1 chang2|kinh thường|620|d|thường xuyên
+一直||yi1 zhi2|nhất trực|660|d|suốt, luôn luôn
