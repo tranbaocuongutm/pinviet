@@ -123,7 +123,6 @@ pub unsafe extern "C" fn pv_new(dict: *const c_char, extra: *const c_char) -> *m
 /// Trả NULL nếu không đọc được tệp hoặc tệp hỏng.
 #[no_mangle]
 pub unsafe extern "C" fn pv_open(path: *const c_char, extra: *const c_char) -> *mut PvEngine {
-    #[cfg(unix)]
     let Some(file) = Mapped::open(take(path)) else {
         return std::ptr::null_mut();
     };
