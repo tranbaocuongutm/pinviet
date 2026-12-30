@@ -469,6 +469,7 @@ final class CandidatePanel: FloatingPanel {
 
 final class BadgeModel: ObservableObject {
     @Published var mode = Mode.pinyin
+    var onPick: (Mode) -> Void = { _ in }
 }
 
 struct BadgeView: View {
@@ -478,30 +479,32 @@ struct BadgeView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach([Mode.telex, .pinyin, .translate], id: \.self) { tag($0.short, $0 == model.mode) }
+            ForEach(Mode.allCases, id: \.self) { m in
+                Button { model.onPick(m) } label: { tag(m.short, m == model.mode) }.buttonStyle(.plain).accessibilityLabel(m.title)
+            }
         }
         .padding(3)
         .glass(14)
         .fixedSize()
         .animation(still ? nil : .spring(response: 0.3, dampingFraction: 0.8), value: model.mode)
-        .accessibilityElement()
-        .accessibilityLabel(model.mode.title)
     }
 
     private func tag(_ text: String, _ on: Bool) -> some View {
         Text(text).font(.system(size: 12, weight: .semibold, design: .rounded))
             .foregroundStyle(on ? .white : .secondary)
-            .frame(width: 38, height: 22)
+            .padding(.horizontal, 10).frame(height: 24)
+            .contentShape(Capsule())
             .background {
                 if on { Capsule().fill(Color.accentColor.gradient).matchedGeometryEffect(id: "chon", in: space) }
             }
     }
 }
 
-/// Nhãn nhỏ tại con trỏ, hiện khoảng một giây khi đổi kiểu gõ.
+/// Nhãn ba kiểu gõ tại con trỏ, hiện chốc lát khi đổi kiểu; bấm vào để chọn.
 final class ModeBadge: FloatingPanel {
     private let model: BadgeModel
     private var hide: DispatchWorkItem?
+    static let shown = 1.8
 
     init() {
         let model = BadgeModel()
@@ -509,7 +512,8 @@ final class ModeBadge: FloatingPanel {
         super.init(BadgeView(model: model))
     }
 
-    func show(_ mode: Mode, near caret: NSRect) {
+    func show(_ mode: Mode, near caret: NSRect, onPick: @escaping (Mode) -> Void) {
+        model.onPick = onPick
         // Ứng dụng không báo vị trí con trỏ thì thôi, khỏi hiện nhãn ở góc màn hình.
         guard caret != .zero else { return }
         // Nhãn còn giữ kiểu cũ; hiện rồi mới trượt sang kiểu mới.
@@ -518,6 +522,6 @@ final class ModeBadge: FloatingPanel {
         hide?.cancel()
         let work = DispatchWorkItem { [weak self] in self?.orderOut(nil) }
         hide = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.shown, execute: work)
     }
 }

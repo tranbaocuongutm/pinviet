@@ -418,8 +418,8 @@ pub unsafe extern "C" fn pv_set_options(p: &mut PvEngine, traditional: bool, fuz
     p.engine.options.fuzzy = fuzzy;
 }
 
-/// Câu mới khác câu cũ ở đâu: `{map, changes}`. `map`: mỗi chữ (Unicode) của câu mới lấy từ
-/// chữ thứ mấy của câu cũ, -1 là chữ thêm vào, ngăn bằng dấu phẩy. `changes`: mỗi dòng một việc.
+/// Câu mới khác câu cũ ở đâu: `{map, over, changes}`. `map`: mỗi chữ (Unicode) của câu mới lấy từ
+/// chữ thứ mấy của câu cũ, -1 là chữ thêm vào, ngăn bằng dấu phẩy. `over`: chữ thêm vào đó thay cho chữ cũ thứ mấy. `changes`: mỗi dòng một việc.
 #[no_mangle]
 pub unsafe extern "C" fn pv_changes(
     p: &PvEngine,
@@ -427,13 +427,20 @@ pub unsafe extern "C" fn pv_changes(
     new: *const c_char,
 ) -> *mut c_char {
     let c = p.engine.changes(take(old), take(new));
-    let map: Vec<String> = (c.map.iter())
-        .map(|m| m.map_or("-1".into(), |i| i.to_string()))
-        .collect();
+    let list = |v: &[Option<usize>]| {
+        let v: Vec<String> = (v.iter())
+            .map(|m| m.map_or("-1".into(), |i| i.to_string()))
+            .collect();
+        v.join(",")
+    };
     let mut out = String::new();
     object(
         &mut out,
-        &[("map", &map.join(",")), ("changes", &c.notes.join("\n"))],
+        &[
+            ("map", &list(&c.map)),
+            ("over", &list(&c.over)),
+            ("changes", &c.notes.join("\n")),
+        ],
     );
     give(out)
 }

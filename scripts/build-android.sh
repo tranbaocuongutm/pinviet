@@ -22,6 +22,7 @@ P
     "target/$rust/release/libpinviet.a" -Wl,-z,max-page-size=16384 -Wl,--gc-sections -Wl,-s -Wl,--no-undefined -lm -ldl \
     -o "$OUT/apk/lib/$abi/libpinviet_jni.so"
 done
+cp data/ghi-cong.txt "$OUT/apk/assets/"
 if [ -f data/dict.txt ]; then cp data/dict.txt data/NOTICE.md "$OUT/apk/assets/"; fi
 
 "$BT/aapt2" compile --dir apps/android/res -o "$OUT/res.zip"

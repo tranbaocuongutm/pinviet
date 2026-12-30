@@ -19,8 +19,10 @@ struct Check: Decodable {
 
 /// Câu đã đổi thế nào: chữ nào đi đâu, và từng việc bằng lời.
 struct Change: Decodable {
-    let map, changes: String
+    let map, over, changes: String
     var from: [Int] { map.split(separator: ",").compactMap { Int($0) } }
+    /// Chữ mới thay cho chữ cũ thứ mấy, -1 là không thay chữ nào.
+    var replaced: [Int] { over.split(separator: ",").compactMap { Int($0) } }
     var notes: [String] { changes.split(separator: "\n").map(String.init) }
 }
 
@@ -88,7 +90,7 @@ final class Engine {
     /// Chấm đoạn văn theo từng câu.
     func check(_ text: String) -> [Check] { decode(pv_check(raw, text)) ?? [] }
     func changes(_ old: String, _ new: String) -> Change {
-        decode(pv_changes(raw, old, new)) ?? Change(map: "", changes: "")
+        decode(pv_changes(raw, old, new)) ?? Change(map: "", over: "", changes: "")
     }
     func setOptions(traditional: Bool, fuzzy: Bool) { pv_set_options(raw, traditional, fuzzy) }
     /// Từ đã gõ nhiều nhất.

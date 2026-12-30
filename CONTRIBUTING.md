@@ -17,6 +17,8 @@ Cảm ơn bạn đã muốn giúp. Không cần biết lập trình vẫn đóng
 
 Chỉ gửi nội dung bạn tự soạn hoặc có giấy phép cho dùng lại. Đừng chép từ từ điển có bản quyền.
 
+Người và nguồn được ghi công trong app nằm ở `data/ghi-cong.txt`, dùng chung cho mọi hệ máy.
+
 ## Viết mã
 
 Cần [Rust](https://rustup.rs). Lõi không dùng thư viện ngoài và không dùng mạng, xin giữ như vậy.

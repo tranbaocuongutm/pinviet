@@ -22,6 +22,7 @@ struct PinVietApp: App {
                             .font(.title2).lineLimit(3...6).focused($focused)
                             .accessibilityIdentifier("try")
                     }
+                    CreditSections()
                 }
                 .navigationTitle("PinViet")
             }

@@ -34,6 +34,6 @@ bundle "$ime" apps/macos/Sources apps/macos/Info.plist
 cp apps/macos/Resources/* ${dict:-} "$ime/Contents/Resources/"
 codesign --force --sign - "$ime"
 bundle "$app" apps/macos/App apps/macos/App/Info.plist
-cp apps/macos/Resources/PinViet.icns "$app/Contents/Resources/"
+cp apps/macos/Resources/PinViet.icns assets/ceestudio.svg data/ghi-cong.txt "$app/Contents/Resources/"
 codesign --force --sign - "$app"
 echo "Đã dựng $app"

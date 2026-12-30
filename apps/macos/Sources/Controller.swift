@@ -21,6 +21,10 @@ private var mode = Mode(rawValue: UserDefaults.standard.integer(forKey: "mode"))
     didSet { UserDefaults.standard.set(mode.rawValue, forKey: "mode") }
 }
 
+/// Kiểu gõ dùng ngay trước kiểu này; chạm Shift một lần là về lại.
+private var before = Mode.pinyin
+private var lastMode: Mode { before != mode ? before : mode == .pinyin ? .telex : .pinyin }
+
 @MainActor private let translator = Translator()
 /// Kiểu dịch: phần câu tiếng Việt đã gõ xong, từ đang gõ nằm trong `telex`.
 private var draft = ""
@@ -44,8 +48,8 @@ enum Mode: Int, CaseIterable {
     /// Chữ trên nhãn nhỏ tại con trỏ.
     var short: String {
         switch self {
-        case .pinyin: "拼"
-        case .telex: "VN"
+        case .pinyin: "Trung"
+        case .telex: "Việt"
         case .translate: "Dịch"
         }
     }
@@ -74,8 +78,9 @@ final class PinVietController: IMKInputController {
     /// Vừa chèn xong một câu dịch.
     private var sentenceDone = false
     private var lastTap: TimeInterval = 0
-    /// Kiểu gõ trước khi vào Dịch, để chạm Shift phải lần nữa thì quay về.
-    private var before = Mode.pinyin
+    /// Thứ tự các kiểu trong loạt chạm Shift đang dở, và đang đứng ở đâu.
+    private var round: [Mode] = []
+    private var turnAt = 0
     /// Không dịch được, đang đưa bản ghép từ từ điển cho câu này.
     private var fallback: (source: String, text: String)?
     /// Cách viết khác do AI gợi ý, theo câu và văn phong.
@@ -184,7 +189,7 @@ final class PinVietController: IMKInputController {
         NSWorkspace.shared.openApplication(at: url, configuration: .init())
     }
     @objc private func chooseMode(_ sender: Any?) {
-        if let m = tag(sender).flatMap(Mode.init) { change(to: m, client()) }
+        if let m = tag(sender).flatMap(Mode.init) { switchMode(to: m, client()) }
     }
     @objc private func chooseStyle(_ sender: Any?) {
         if let s = tag(sender).flatMap(Style.init) { style = s }
@@ -206,7 +211,6 @@ final class PinVietController: IMKInputController {
         engine.clear()
         latin = false
         candidatePanel.orderOut(nil)
-        if next == .translate, mode != .translate { before = mode }
         mode = next
         if next == .pinyin {
             if !keys.isEmpty {
@@ -224,7 +228,12 @@ final class PinVietController: IMKInputController {
             }
         }
         // Khung ứng viên đã nằm tại con trỏ thì không cần thêm nhãn.
-        if candidatePanel.isVisible { badge.orderOut(nil) } else { badge.show(mode, near: caretRect(sender)) }
+        if candidatePanel.isVisible { badge.orderOut(nil) } else { badge.show(mode, near: caretRect(sender)) { [weak self] in self?.switchMode(to: $0, sender) } }
+    }
+
+    private func switchMode(to next: Mode, _ sender: Any!) {
+        if next != mode { before = mode }
+        change(to: next, sender)
     }
 
     /// Nhấn rồi nhả nhanh Shift, không kèm phím nào.
@@ -240,12 +249,21 @@ final class PinVietController: IMKInputController {
         if event.type == .flagsChanged {
             if shiftTapped(event) {
                 if event.keyCode == 60 {
-                    change(to: mode == .translate ? before : .translate, sender)
+                    lastTap = 0
+                    switchMode(to: mode == .translate ? lastMode : .translate, sender)
                     return false
                 }
-                let double = event.timestamp - lastTap < 0.4
-                lastTap = double ? 0 : event.timestamp
-                change(to: double ? .translate : mode == .telex ? .pinyin : .telex, sender)
+                // Chạm một lần: về kiểu vừa dùng trước đó. Chạm tiếp khi nhãn còn hiện: sang kiểu còn lại.
+                if event.timestamp - lastTap < ModeBadge.shown, round.count == Mode.allCases.count {
+                    turnAt = (turnAt + 1) % round.count
+                } else {
+                    round = [mode, lastMode]
+                    round += Mode.allCases.filter { !round.contains($0) }
+                    turnAt = 1
+                }
+                lastTap = event.timestamp
+                before = round[0]
+                change(to: round[turnAt], sender)
             } else if event.modifierFlags.intersection([.shift, .command, .control, .option]).isEmpty {
                 // Vừa nhả Shift + mũi tên hoặc Cmd + A.
                 selectionMayChange()

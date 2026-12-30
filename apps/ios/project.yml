@@ -11,7 +11,10 @@ targets:
   PinViet:
     type: application
     platform: iOS
-    sources: [App]
+    sources:
+      - App
+      - ../apple-shared/Credits.swift
+      - {path: ../../data/ghi-cong.txt, buildPhase: resources}
     dependencies: [{target: Keyboard}]
     settings:
       base: {PRODUCT_BUNDLE_IDENTIFIER: org.pinviet.ios, ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon}

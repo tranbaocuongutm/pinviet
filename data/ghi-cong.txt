@@ -1,0 +1,10 @@
+# Ghi công, dùng chung cho app trên mọi hệ máy. Mỗi dòng bốn cột: nhóm, tên, việc, liên kết.
+Làm ra PinViet|Cee Studio|Nhà phát hành|https://ceestudio.app/vi/
+Làm ra PinViet|Trần Bảo Cường|Tác giả|https://ceestudio.app/vi/about/
+Làm ra PinViet|Cộng đồng PinViet|Báo câu sai, thêm từ, viết mã|https://github.com/tranbaocuongutm/pinviet/graphs/contributors
+Nguồn dữ liệu|CVDICT|Phong Phan. Từ điển Trung - Việt, CC BY-SA 4.0|https://github.com/ph0ngp/CVDICT
+Nguồn dữ liệu|CC-CEDICT|Paul Andrew Denisowski và cộng đồng MDBG. Từ điển gốc, CC BY-SA 4.0|https://www.mdbg.net/chinese/dictionary?page=cc-cedict
+Nguồn dữ liệu|jieba|Sun Junyi. Tần suất và từ loại, MIT|https://github.com/fxsjy/jieba
+Cùng làm|Tặng một sao|Giúp người học khác tìm thấy PinViet|https://github.com/tranbaocuongutm/pinviet
+Cùng làm|Báo lỗi, góp từ|Không cần biết lập trình|https://github.com/tranbaocuongutm/pinviet/issues/new/choose
+Cùng làm|Trang PinViet|Gõ thử ngay trên web|https://ceestudio.app/vi/pinviet/

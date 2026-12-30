@@ -96,7 +96,19 @@ fn ke_lai_da_sua_gi() {
         let c = e.changes(old, new);
         assert_eq!(c.notes, notes, "{old}");
         let (a, b): (Vec<char>, Vec<char>) = (old.chars().collect(), new.chars().collect());
-        assert_eq!(c.map.len(), b.len());
+        assert_eq!((c.map.len(), c.over.len()), (b.len(), b.len()));
+        for (j, i) in c.over.iter().enumerate().filter(|x| x.1.is_some()) {
+            assert!(
+                c.map[j].is_none() && !c.map.contains(i),
+                "{old}: thay chữ {j}"
+            );
+        }
+        let swaps = c.over.iter().flatten().count();
+        assert_eq!(
+            swaps > 0,
+            notes.iter().any(|n| n.starts_with("Đổi")),
+            "{old}"
+        );
         let mut used: Vec<usize> = c.map.iter().flatten().copied().collect();
         for (j, i) in c.map.iter().enumerate() {
             assert!(i.is_none_or(|i| a[i] == b[j]), "{old}: chữ {j}");

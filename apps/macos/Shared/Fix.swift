@@ -24,8 +24,18 @@ struct Flow: Layout {
     }
 }
 
-/// Diễn lại việc sửa: chữ sai sáng lên, chữ bị bỏ tan đi, chữ đổi chỗ chạy về nhà mới,
-/// chữ thêm nảy vào. Xong thì liệt kê từng việc.
+/// Nhấc chữ bay vòng cung lên trên các chữ khác khi đổi chỗ.
+private struct Hop: GeometryEffect {
+    var progress: CGFloat
+    let height: CGFloat
+    var animatableData: CGFloat { get { progress } set { progress = newValue } }
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        ProjectionTransform(CGAffineTransform(translationX: 0, y: -height * sin(min(max(progress, 0), 1) * .pi)))
+    }
+}
+
+/// Diễn lại việc sửa. Chữ sai sáng đỏ, rồi: chữ hoán vị bay vòng cung về chỗ mới; chữ bị thay
+/// cuộn lên nhường chỗ cho chữ mới và ở lại phía trên, gạch đỏ; chữ bị bỏ tan đi; chữ thêm nảy vào.
 struct FixView: View {
     let old, new: String
     let change: Change
@@ -33,22 +43,35 @@ struct FixView: View {
     @State private var step = 0
     @Environment(\.accessibilityReduceMotion) private var still
 
-    private struct Glyph: Identifiable { let id: Int; let text: String; let hot, fresh: Bool }
+    private struct Glyph: Identifiable {
+        let id: Int
+        let text: String
+        /// Chữ cũ mà chữ này thay chỗ.
+        var instead: String?
+        var hot = false, fresh = false, moved = false
+    }
     private var motion: Int { still ? 0 : Prefs.number(.motion) }
 
     /// Chữ giữ nguyên số hiệu qua hai câu, nên SwiftUI tự đưa nó từ chỗ cũ sang chỗ mới.
+    /// Chữ thay thế mang số hiệu của chữ nó thay, nên đứng đúng chỗ đó.
     private var glyphs: [Glyph] {
-        let from = change.from
-        let kept = stays(from)
+        let from = change.from, over = change.replaced, kept = stays(from)
+        let a = old.unicodeScalars.map { String($0) }
         if step < 2 {
-            return old.unicodeScalars.enumerated().map { i, c in
-                Glyph(id: i, text: String(c), hot: step == 1 && !kept.contains(i), fresh: false)
+            return a.enumerated().map { i, c in
+                Glyph(id: i, text: c, hot: step == 1 && !kept.contains(i), moved: from.contains(i) && !kept.contains(i))
             }
         }
         return new.unicodeScalars.enumerated().map { j, c in
-            let i = from.indices.contains(j) ? from[j] : -1
-            return Glyph(id: i < 0 ? 100_000 + j : i, text: String(c), hot: false, fresh: i < 0 || !kept.contains(i))
+            let i = from.indices.contains(j) ? from[j] : -1, o = over.indices.contains(j) ? over[j] : -1
+            if i >= 0 { return Glyph(id: i, text: String(c), fresh: !kept.contains(i), moved: !kept.contains(i)) }
+            return Glyph(id: o >= 0 ? o : 100_000 + j, text: String(c), instead: a.indices.contains(o) ? a[o] : nil, fresh: true)
         }
+    }
+
+    /// Có chữ hoán vị hoặc bị thay.
+    private var lively: Bool {
+        change.replaced.contains { $0 >= 0 } || stays(change.from).count < change.from.filter { $0 >= 0 }.count
     }
 
     /// Các chữ đứng yên: dãy tăng dài nhất của `from`.
@@ -65,17 +88,10 @@ struct FixView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             Flow {
-                ForEach(glyphs) { g in
-                    Text(g.text).font(.system(size: size, weight: g.hot || g.fresh ? .bold : .medium))
-                        .foregroundStyle(g.hot ? Color.red : g.fresh ? Color.green : .primary)
-                        .background {
-                            RoundedRectangle(cornerRadius: 6).fill((g.hot ? Color.red : .green).opacity(g.hot || g.fresh ? 0.16 : 0))
-                        }
-                        .scaleEffect(g.hot && motion == 2 ? 1.12 : 1)
-                        .zIndex(g.fresh ? 1 : 0)
-                        .transition(motion == 0 ? .identity : .scale(scale: 0.2).combined(with: .opacity))
-                }
+                ForEach(glyphs) { glyph($0) }
             }
+            // Chừa chỗ cho chữ bay qua và chữ cũ bị gạch.
+            .padding(.top, lively ? size * 0.6 : 0)
             .accessibilityElement().accessibilityLabel(new)
             ForEach(Array(change.notes.enumerated()), id: \.offset) { i, note in
                 HStack(spacing: 6) {
@@ -91,12 +107,35 @@ struct FixView: View {
         .task(id: old + new) { await play() }
     }
 
+    private func glyph(_ g: Glyph) -> some View {
+        ZStack {
+            // Đổi chữ tại chỗ: chữ cũ cuộn lên, chữ mới cuộn vào từ dưới.
+            Text(g.text).font(.system(size: size, weight: g.hot || g.fresh ? .bold : .medium))
+                .foregroundStyle(g.hot ? Color.red : g.fresh ? Color.green : .primary)
+                .id(g.text)
+                .transition(motion == 0 ? .identity : .asymmetric(
+                    insertion: .offset(y: size * 0.9).combined(with: .opacity), removal: .offset(y: -size * 0.9).combined(with: .opacity)))
+        }
+        .background { RoundedRectangle(cornerRadius: 6).fill((g.hot ? Color.red : .green).opacity(g.hot || g.fresh ? 0.16 : 0)) }
+        .overlay(alignment: .top) {
+            if let o = g.instead {
+                Text(o).font(.system(size: size * 0.55, weight: .bold)).strikethrough().foregroundStyle(.red).fixedSize()
+                    .offset(y: -size * 0.68)
+                    .transition(motion == 0 ? .identity : .opacity)
+            }
+        }
+        .scaleEffect(g.hot && motion == 2 ? 1.12 : 1)
+        .modifier(Hop(progress: g.moved && step >= 2 ? 1 : 0, height: motion == 0 ? 0 : size * (motion == 2 ? 1.1 : 0.6)))
+        .zIndex(g.moved || g.fresh ? 1 : 0)
+        .transition(motion == 0 ? .identity : .scale(scale: 0.2).combined(with: .opacity))
+    }
+
     private func play() async {
         guard motion > 0 else { step = 3; return }
-        let spring = motion == 2 ? Animation.spring(response: 0.5, dampingFraction: 0.62) : .easeInOut(duration: 0.28)
+        let spring = motion == 2 ? Animation.spring(response: 0.62, dampingFraction: 0.74) : .easeInOut(duration: 0.28)
         let beat: UInt64 = motion == 2 ? 1 : 2 // nhẹ thì các nhịp ngắn hơn
         step = 0
-        for (next, wait) in [(1, 60), (2, 380), (3, 420)] {
+        for (next, wait) in [(1, 60), (2, 520), (3, 560)] {
             try? await Task.sleep(nanoseconds: UInt64(wait) * 1_000_000 / beat)
             guard !Task.isCancelled else { return }
             withAnimation(next == 1 ? .easeOut(duration: 0.16) : spring) { step = next }

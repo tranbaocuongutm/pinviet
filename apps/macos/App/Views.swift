@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum Pane: String, CaseIterable, Identifiable {
-    case start = "Bắt đầu", typing = "Gõ", review = "Chấm câu", words = "Từ của tôi", repair = "Kiểm tra & sửa"
+    case start = "Bắt đầu", typing = "Gõ", review = "Chấm câu", words = "Từ của tôi", repair = "Kiểm tra & sửa", about = "Giới thiệu"
     var id: String { rawValue }
     var icon: String {
         switch self {
@@ -10,6 +10,7 @@ enum Pane: String, CaseIterable, Identifiable {
         case .review: "checkmark.bubble"
         case .words: "character.book.closed"
         case .repair: "wrench.and.screwdriver"
+        case .about: "info.circle"
         }
     }
 }
@@ -22,6 +23,12 @@ struct MainView: View {
         NavigationSplitView {
             List(Pane.allCases, selection: $pane) { p in Label(p.rawValue, systemImage: p.icon).tag(p).padding(.vertical, 3) }
                 .navigationSplitViewColumnWidth(190)
+                .safeAreaInset(edge: .bottom) {
+                    Button { pane = .about } label: {
+                        HStack(spacing: 8) { StudioLogo(size: 20); Text("Dự án của Cee Studio").font(.callout) }
+                    }
+                    .buttonStyle(.plain).foregroundStyle(.secondary).padding(12)
+                }
         } detail: {
             PaneView(pane: pane ?? .start, installer: installer).navigationTitle((pane ?? .start).rawValue)
         }
@@ -40,6 +47,7 @@ struct PaneView: View {
         case .review: ReviewView()
         case .words: WordsView()
         case .repair: RepairView(installer: installer)
+        case .about: CreditsView()
         }
     }
 }
@@ -92,8 +100,8 @@ struct StartView: View {
                 Card {
                     Text("Phím tắt").font(.headline)
                     Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 8) {
-                        row("Shift trái", "Đổi Telex và pinyin")
-                        row("Shift phải", "Dịch Việt sang Trung")
+                        row("Shift", "Đổi Trung và Việt. Chạm tiếp để sang Dịch")
+                        row("Shift phải", "Vào thẳng Dịch Việt sang Trung")
                         row("Dấu cách", "Nhận từ đang chọn")
                         row("Tab", "Sửa câu vừa gõ sai")
                         row("Bôi đen chữ Hán", "Chấm từng câu, Enter để sửa")

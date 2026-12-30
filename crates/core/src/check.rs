@@ -18,6 +18,8 @@ pub struct Check {
 pub struct Change {
     /// Mỗi chữ của câu mới lấy từ chữ thứ mấy của câu cũ; `None` là chữ thêm vào.
     pub map: Vec<Option<usize>>,
+    /// Chữ thêm vào này thay chỗ cho chữ thứ mấy của câu cũ.
+    pub over: Vec<Option<usize>>,
     /// Từng việc đã làm, ví dụ "Đưa 昨天 lên trước 去".
     pub notes: Vec<String>,
 }
@@ -73,6 +75,7 @@ pub(crate) fn changes(engine: &Engine, old: &str, new: &str) -> Change {
         engine.words(&rest).first().map(|w| w.text.clone())
     };
     let mut notes = Vec::new();
+    let mut over = vec![None; b.len()];
     for [from, len, gap] in gone {
         let run = text(&a, from, len);
         let hit = added.iter().enumerate().find_map(|(k, &[at, l, _])| {
@@ -97,6 +100,9 @@ pub(crate) fn changes(engine: &Engine, old: &str, new: &str) -> Change {
             });
         } else if let Some(k) = added.iter().position(|x| x[2] == gap) {
             let [at, l, _] = added.remove(k);
+            for x in 0..len.min(l) {
+                over[at + x] = Some(from + x);
+            }
             notes.push(format!("Đổi {run} thành {}", text(&b, at, l)));
         } else {
             notes.push(format!("Bỏ {run}"));
@@ -109,7 +115,7 @@ pub(crate) fn changes(engine: &Engine, old: &str, new: &str) -> Change {
             None => format!("Thêm {run}"),
         });
     }
-    Change { map, notes }
+    Change { map, over, notes }
 }
 
 type Fix = (Vec<Word>, &'static str, &'static str);

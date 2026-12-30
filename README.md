@@ -15,11 +15,11 @@ Gõ pinyin, thấy ngay chữ Hán kèm nghĩa tiếng Việt cạnh con trỏ. 
 - **Hiểu mình đang gõ gì.** Mỗi gợi ý có chữ Hán, pinyin và nghĩa tiếng Việt ngắn.
 - **Gõ cả câu một mạch.** `woaiyuenan` ra 我爱越南, "tôi yêu Việt Nam".
 - **Đoán từ tiếp theo.** Gõ 我想喝 (tôi muốn uống), PinViet gợi ý sẵn trà, nước, cà phê.
-- **Sửa câu và chỉ rõ đã sửa gì.** 我去学校昨天 thành 我昨天去学校: thấy chữ chạy về đúng chỗ, kèm lý do. Không ưng thì hoàn tác.
+- **Sửa câu và chỉ rõ đã sửa gì.** 我去学校昨天 thành 我昨天去学校: thấy chữ nào đổi chỗ, chữ nào bị thay, kèm lý do. Không ưng thì hoàn tác.
 - **Quen lỗi của người Việt.** Lẫn z/zh, c/ch, s/sh vẫn ra đúng chữ, và được nhắc âm chuẩn.
 - **Tìm bằng tiếng Việt.** Gõ `cam on` ra 谢谢.
 - **Dịch Việt sang Trung ngay lúc gõ.** Chọn được giọng thân mật, lịch sự hay công việc.
-- **Đổi nhanh giữa tiếng Việt và tiếng Trung.** Chạm phím Shift là xong.
+- **Đổi kiểu gõ bằng một phím.** Chạm Shift để đổi giữa tiếng Trung và tiếng Việt, chạm tiếp để sang Dịch.
 - **Riêng tư.** Những gì PinViet học từ bạn chỉ nằm trên máy của bạn.
 
 Trên Mac có đủ mọi thứ ở trên. Windows và Android có gõ, xem nghĩa và đoán từ.
