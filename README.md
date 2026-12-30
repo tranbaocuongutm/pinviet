@@ -1,6 +1,6 @@
 <a href="https://ceestudio.app/vi/pinviet/"><img src="assets/banner.svg" alt="PinViet: bộ gõ tiếng Trung cho người Việt, gõ pinyin thấy ngay nghĩa tiếng Việt" width="100%"></a>
 
-# PinViet: bộ gõ tiếng Trung cho người Việt
+# <img src="assets/icon.svg" alt="" width="44" align="top"> PinViet: bộ gõ tiếng Trung cho người Việt
 
 [![Tải bản mới nhất](https://img.shields.io/github/v/release/tranbaocuongutm/pinviet?style=for-the-badge&label=t%E1%BA%A3i%20v%E1%BB%81&color=12936A)](https://github.com/tranbaocuongutm/pinviet/releases/latest) [![Tặng sao](https://img.shields.io/github/stars/tranbaocuongutm/pinviet?style=for-the-badge&label=t%E1%BA%B7ng%20sao&color=FFC83D)](https://github.com/tranbaocuongutm/pinviet/stargazers) [![Góp từ, báo lỗi](https://img.shields.io/badge/g%C3%B3p%20t%E1%BB%AB-b%C3%A1o%20l%E1%BB%97i-2F6FDE?style=for-the-badge)](https://github.com/tranbaocuongutm/pinviet/issues/new/choose)
 
@@ -22,7 +22,16 @@ Gõ pinyin, thấy ngay chữ Hán kèm nghĩa tiếng Việt cạnh con trỏ. 
 - **Đổi kiểu gõ bằng một phím.** Chạm Shift để đổi giữa tiếng Trung và tiếng Việt, chạm tiếp để sang Dịch.
 - **Riêng tư.** Những gì PinViet học từ bạn chỉ nằm trên máy của bạn.
 
-Trên Mac có đủ mọi thứ ở trên. Windows và Android có gõ, xem nghĩa và đoán từ.
+## Dùng được trên máy nào
+
+<table>
+<tr>
+<td align="center" width="25%"><img src="assets/mac.svg" alt="" width="44"><br><b>Mac</b><br><sub>Đủ tính năng</sub></td>
+<td align="center" width="25%"><img src="assets/windows.svg" alt="" width="44"><br><b>Windows</b><br><sub>Gõ, xem nghĩa, đang thử</sub></td>
+<td align="center" width="25%"><img src="assets/android.svg" alt="" width="44"><br><b>Android</b><br><sub>Gõ, xem nghĩa</sub></td>
+<td align="center" width="25%"><img src="assets/iphone.svg" alt="" width="44"><br><b>iPhone</b><br><sub>Chưa có bản cài</sub></td>
+</tr>
+</table>
 
 ## Xem thử
 
@@ -61,13 +70,13 @@ Trên Mac có đủ mọi thứ ở trên. Windows và Android có gõ, xem ngh�
 
 Vào [trang tải về](https://github.com/tranbaocuongutm/pinviet/releases/latest) và chọn tệp cho máy của bạn.
 
-**Mac:** mở `PinViet-macOS.zip`, mở app PinViet rồi bấm **Cài đặt**. Nếu macOS chặn, vào Cài đặt hệ thống > Quyền riêng tư & Bảo mật, kéo xuống và bấm **Vẫn mở**. Chỉ cần làm một lần.
+<img src="assets/mac.svg" alt="" width="20" align="top"> **Mac:** mở `PinViet-macOS.zip`, mở app PinViet rồi bấm **Cài đặt**. Nếu macOS chặn, vào Cài đặt hệ thống > Quyền riêng tư & Bảo mật, kéo xuống và bấm **Vẫn mở**. Chỉ cần làm một lần.
 
-**Android:** mở `PinViet-Android.apk`, cho phép cài, rồi làm theo hai nút trong ứng dụng.
+<img src="assets/android.svg" alt="" width="20" align="top"> **Android:** mở `PinViet-Android.apk`, cho phép cài, rồi làm theo hai nút trong ứng dụng.
 
-**Windows:** giải nén `PinViet-Windows-x64.zip`, bấm chuột phải vào `cai-dat.bat` và chọn chạy với quyền quản trị. Đổi bộ gõ bằng phím Windows + Space. Bản này chưa có người gõ thử trên máy thật, bạn dùng thì báo giúp nhé.
+<img src="assets/windows.svg" alt="" width="20" align="top"> **Windows:** giải nén `PinViet-Windows-x64.zip`, bấm chuột phải vào `cai-dat.bat` và chọn chạy với quyền quản trị. Đổi bộ gõ bằng phím Windows + Space. Bản này chưa có người gõ thử trên máy thật, bạn dùng thì báo giúp nhé.
 
-**iPhone:** chưa có bản cài sẵn. Biết lập trình thì xem [cách tự dựng](CONTRIBUTING.md#tự-dựng).
+<img src="assets/iphone.svg" alt="" width="20" align="top"> **iPhone:** chưa có bản cài sẵn. Biết lập trình thì xem [cách tự dựng](CONTRIBUTING.md#tự-dựng).
 
 Máy hỏi lại khi mở vì PinViet còn mới, chưa mua chứng chỉ của Apple và Microsoft.
 
