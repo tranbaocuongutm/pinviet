@@ -1,0 +1,22 @@
+name: Gõ ra sai chữ hoặc dịch sai
+description: Báo một câu PinViet ra chưa đúng. Mỗi câu gửi về sẽ thành một bài thử.
+labels: [câu sai]
+body:
+  - type: input
+    id: keys
+    attributes: { label: Bạn đã gõ gì, placeholder: "woxianghekafe" }
+    validations: { required: true }
+  - type: input
+    id: got
+    attributes: { label: PinViet ra gì, placeholder: "我想喝卡fe" }
+    validations: { required: true }
+  - type: input
+    id: want
+    attributes: { label: Đúng ra phải là gì, placeholder: "我想喝咖啡" }
+    validations: { required: true }
+  - type: dropdown
+    id: mode
+    attributes: { label: Đang dùng phần nào, options: [Gõ pinyin, Dịch Việt → Trung, Chấm câu, Telex] }
+    validations: { required: true }
+  - type: markdown
+    attributes: { value: "Trang này công khai: đừng dán tin nhắn riêng, số điện thoại hay mật khẩu." }

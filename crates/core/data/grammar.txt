@@ -1,0 +1,100 @@
+# Kiến thức ngữ pháp của PinViet, soạn tay.
+#
+# [noi]  từ-loại-trước từ-loại-sau điểm : từ loại nào hay/không hay đứng liền nhau.
+#        ^ là đầu câu. Từ loại: r đại từ, z chỉ định, n danh từ, N nơi chốn, t thời gian,
+#        v động từ, V năng nguyện, b 是, a tính từ, d phó từ, p giới từ, c liên từ, m số,
+#        q lượng từ, Q số+lượng, f phương vị, D 的, L 地, E 得, g 了/过/着, y trợ từ cuối, x câu nói sẵn.
+[noi]
+^ rztmQpcdxNn 80
+^ yELgqf -300
+^ D -100
+z q 160
+z n 60
+m q 170
+m m 60
+m n -100
+m rvap -150
+Qq n 130
+Qq a 50
+Qq vVd -60
+r vVbdpat 80
+r D 60
+r n 20
+r r -60
+b nNrmQzdaD 60
+b vV -40
+d v 80
+d aV 100
+d d 20
+d p 50
+d nN -150
+d q -120
+V v 130
+V p 60
+V nN -20
+v nNrQm 80
+v g 80
+v E 70
+v y 40
+a D 70
+a n 40
+a yg 50
+nN D 60
+nN dVvbaf 50
+D nN 130
+D rD -160
+D y 30
+E da 170
+E nNrDvq -160
+L v 170
+L nrDN -160
+p rnNt 100
+p vV -80
+t rVdvb 60
+c rtnN 70
+gN y 60
+r y 40
+g nQrm 40
+
+# [meo]  loại | mẫu | tiêu đề | giải thích | ví dụ
+#        sua = câu nhiều khả năng sai; hoc = giới thiệu cấu trúc.
+#        Trong mẫu: 词/词 là một trong các từ, <vn> là từ loại, ... là bất kỳ, ^ đầu câu, $ cuối câu.
+[meo]
+sua|不 有|Dùng 没有, không dùng 不有|Phủ định của 有 luôn là 没 hoặc 没有.|我没有时间。= Tôi không có thời gian.
+sua|二 <q>|Trước lượng từ dùng 两|二 để đếm số và gọi số thứ tự, còn "hai cái, hai người" dùng 两.|两个朋友 = hai người bạn
+sua|<m> <n>|Thiếu lượng từ|Giữa số và danh từ phải có lượng từ, giống "một CÁI bánh". Chưa chắc thì dùng 个.|一本书 = một quyển sách
+sua|这/那 人/朋友/书/问题/学生/老师/孩子 $|Nên thêm lượng từ|Sau 这/那 thường cần lượng từ trước danh từ.|这个问题 = vấn đề này
+sua|<nq> 这/那/这个/那个 $|这/那 đứng trước danh từ|Tiếng Việt nói "sách này", tiếng Trung nói "này + lượng từ + sách".|这本书 = quyển sách này
+sua|<n> 的 我/你/他/她/我们/你们/他们 $|Người sở hữu đứng trước 的|"Bạn của tôi" là 我的朋友, ngược thứ tự với tiếng Việt.|我的朋友 = bạn của tôi
+sua|^ <r> 是 很/太/非常/真/最 <a> $|Bỏ 是 trước tính từ|Tính từ tự làm vị ngữ nên không cần 是.|我很高兴 = Tôi vui.
+sua|^ <r> <a> $|Thêm 很 trước tính từ|Chủ ngữ + tính từ đứng một mình nghe như đang so sánh. Câu thường cần 很.|他很忙 = Anh ấy bận.
+sua|吃/喝/看/学/学习/买/工作/写/读/睡觉/休息 <nN> 在 <nN> $|Nơi chốn đứng trước động từ|Tiếng Việt: học ở Việt Nam. Tiếng Trung: ở Việt Nam học.|我在越南学习中文。= Tôi học tiếng Trung ở Việt Nam.
+sua|工作/学习/睡觉/吃饭/休息 在 <nN> $|Nơi chốn đứng trước động từ|Tiếng Việt: làm việc ở nhà. Tiếng Trung: ở nhà làm việc.|我在家工作。= Tôi làm việc ở nhà.
+sua|<v> ... 今天/明天/昨天 $|Thời gian thường đứng trước động từ|Đặt thời gian ở đầu câu hoặc ngay sau chủ ngữ.|我明天去北京。= Ngày mai tôi đi Bắc Kinh.
+sua|什么/谁/哪里/哪儿/怎么/为什么/多少/怎么样 ... 吗|Bỏ 吗|Câu đã có từ để hỏi thì không dùng thêm 吗.|你吃什么？= Bạn ăn gì?
+sua|昨天 ... 不 <v>|Việc đã qua thì phủ định bằng 没|不 phủ định hiện tại, tương lai, ý muốn. 没 phủ định việc đã xảy ra.|昨天我没去。= Hôm qua tôi không đi.
+sua|没 ... 了 $|Có 没 thì thường bỏ 了|没 đã nói việc chưa xảy ra nên không đi với 了 hoàn thành.|我没吃饭。= Tôi chưa ăn cơm.
+sua|太/很 很/太|Chỉ dùng một phó từ mức độ|Chọn 很 (rất) hoặc 太...了 (quá).|太好了！= Tốt quá!
+sua|比 <rnN> 很/非常/太 <a>|Câu so sánh không dùng 很|Sau 比 dùng tính từ trực tiếp, hoặc 更, 多了.|他比我高。= Anh ấy cao hơn tôi.
+hoc|因为 ... 所以|因为…所以… = vì… nên…|Hai vế thường đi đủ cặp.|因为忙，所以我没去。= Vì bận nên tôi không đi.
+hoc|因为|因为…所以… = vì… nên…|Vế sau thường mở đầu bằng 所以.|因为忙，所以我没去。= Vì bận nên tôi không đi.
+hoc|虽然|虽然…但是… = tuy… nhưng…|Vế sau cần có 但是 hoặc 可是.|虽然很累，但是很快乐。= Tuy mệt nhưng vui.
+hoc|如果|如果…就… = nếu… thì…|就 đứng sau chủ ngữ của vế sau.|如果你来，我就去。= Nếu bạn đến thì tôi đi.
+hoc|太|太…了 = quá…|Cảm thán thường khép lại bằng 了.|太贵了！= Đắt quá!
+hoc|<v> 得|Động từ + 得 + mức độ|得 nối động từ với lời nhận xét làm thế nào.|你说得很好。= Bạn nói rất tốt.
+hoc|<a> 地|Tính từ + 地 + động từ|地 (de) biến tính từ thành cách làm, giống "một cách".|高兴地说 = nói một cách vui vẻ
+hoc|<rn> 的|的 nối phần bổ nghĩa đứng trước|Thứ tự ngược tiếng Việt: người sở hữu + 的 + vật.|我的书 = sách của tôi
+hoc|在 <nN> <v>|在 + nơi chốn + động từ|Nói nơi chốn trước rồi mới nói việc làm.|他在公司工作。= Anh ấy làm việc ở công ty.
+hoc|正在|正在 + động từ = đang…|Cuối câu có thể thêm 呢.|我正在吃饭。= Tôi đang ăn cơm.
+hoc|会|会 = biết nhờ học, hoặc sẽ|Có khả năng, có điều kiện thì dùng 能. Được phép thì dùng 可以.|我会说中文。= Tôi biết nói tiếng Trung.
+hoc|还是|还是 hỏi, 或者 kể|Hỏi chọn một thì dùng 还是. Câu kể thì dùng 或者.|你喝茶还是咖啡？= Bạn uống trà hay cà phê?
+hoc|再|再 cho việc sắp tới, 又 cho việc đã lặp lại|Cả hai đều dịch là "lại".|明天再来。= Mai lại đến.
+hoc|又|又 cho việc đã lặp lại, 再 cho việc sắp tới|Cả hai đều dịch là "lại".|他又来了。= Anh ấy lại đến rồi.
+hoc|把|把 + vật + động từ + kết quả|Đưa vật lên trước để nói đã xử lý nó ra sao.|我把书给他了。= Tôi đưa sách cho anh ấy rồi.
+hoc|被|被 = bị, được|Người hoặc vật chịu tác động đứng trước 被.|他被老师问了。= Anh ấy bị thầy hỏi.
+hoc|比|A 比 B + tính từ|So sánh hơn. Không thêm 很.|今天比昨天热。= Hôm nay nóng hơn hôm qua.
+hoc|没 <v>|没 + động từ = chưa, đã không|Dùng cho việc chưa xảy ra. Ý không muốn thì dùng 不.|我没去。= Tôi không đi (chuyện đã qua).
+hoc|<v> 过|Động từ + 过 = đã từng|Nói về trải nghiệm.|我去过中国。= Tôi từng đi Trung Quốc.
+hoc|<v> 了|Động từ + 了 = đã xong|了 nói việc đã hoàn thành, không hẳn là thì quá khứ.|我买了书。= Tôi đã mua sách.
+hoc|两/二|两 đi với lượng từ, 二 để đếm số|Hai cái là 两个. Số 2, thứ hai là 二.|两个人 = hai người
+hoc|几|几 hỏi số nhỏ, 多少 hỏi số bất kỳ|几 cần lượng từ theo sau.|几个人？= Mấy người?

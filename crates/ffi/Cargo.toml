@@ -1,0 +1,13 @@
+[package]
+name = "pinviet-ffi"
+description = "C ABI cho Swift, Kotlin/JNI, C++ và WebAssembly"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "pinviet"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[dependencies]
+pinviet-core = { path = "../core" }

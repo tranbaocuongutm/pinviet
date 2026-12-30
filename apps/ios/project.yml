@@ -1,0 +1,50 @@
+name: PinViet
+options:
+  bundleIdPrefix: org.pinviet
+  deploymentTarget: {iOS: "16.0"}
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: 0.1.0
+    CURRENT_PROJECT_VERSION: 1
+targets:
+  PinViet:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies: [{target: Keyboard}]
+    settings:
+      base: {PRODUCT_BUNDLE_IDENTIFIER: org.pinviet.ios, ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon}
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: PinViet
+        UILaunchScreen: {}
+  Keyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Keyboard
+      - ../apple-shared
+      - {path: ../../data/dict.txt, buildPhase: resources, optional: true}
+      - {path: ../../data/NOTICE.md, buildPhase: resources}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.pinviet.ios.keyboard
+        SWIFT_OBJC_BRIDGING_HEADER: ../../crates/ffi/include/pinviet.h
+        # Nối thẳng tệp .a để lõi Rust nằm trong bàn phím; -lpinviet sẽ chọn nhầm .dylib.
+        "OTHER_LDFLAGS[sdk=iphoneos*]": '"$(SRCROOT)/../../target/aarch64-apple-ios/release/libpinviet.a"'
+        "OTHER_LDFLAGS[sdk=iphonesimulator*]": '"$(SRCROOT)/../../target/aarch64-apple-ios-sim/release/libpinviet.a"'
+        ARCHS: arm64
+    info:
+      path: Keyboard/Info.plist
+      properties:
+        CFBundleDisplayName: PinViet 拼音
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
+          NSExtensionAttributes:
+            PrimaryLanguage: zh-Hans
+            IsASCIICapable: false
+            PrefersRightToLeft: false
+            RequestsOpenAccess: false

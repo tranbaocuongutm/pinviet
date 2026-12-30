@@ -1,0 +1,400 @@
+# Bộ từ khởi đầu của PinViet, soạn tay. Định dạng: xem crates/core/src/dict.rs
+# giản|phồn|pinyin|hán việt|tần suất|từ loại|nghĩa
+
+# Đại từ, hư từ
+我||wo3|ngã|950|r|tôi, tớ, mình
+你||ni3|nhĩ|930|r|bạn, anh, chị
+您||nin2|nâm|700|r|ngài, quý vị (kính trọng)
+他||ta1|tha|900|r|anh ấy, ông ấy
+她||ta1|tha|860|r|cô ấy, bà ấy
+它||ta1|tha|780|r|nó (đồ vật, con vật)
+我们|我們|wo3 men5|ngã môn|880|r|chúng tôi, chúng ta
+咱们|咱們|zan2 men5|ta môn|600|r|chúng mình (gồm cả người nghe)
+你们|你們|ni3 men5|nhĩ môn|800|r|các bạn
+他们|他們|ta1 men5|tha môn|820|r|họ, bọn họ
+她们|她們|ta1 men5|tha môn|660|r|họ (toàn nữ)
+自己||zi4 ji3|tự kỷ|780|r|bản thân, tự mình
+大家||da4 jia1|đại gia|760|r|mọi người
+的||de5|đích|1000|D|của; trợ từ nối định ngữ
+地||de5|địa|700|L|trợ từ nối trạng ngữ
+地||di4|địa|720|n|đất, mặt đất
+得||de5|đắc|760|E|trợ từ nối bổ ngữ
+得||dei3|đắc|560|V|phải, cần phải
+了||le5|liễu|970|g|rồi; đã
+是||shi4|thị|980|b|là, phải
+不||bu4|bất|960|d|không
+没|沒|mei2|một|820|d|không có, chưa
+有||you3|hữu|930|v|có
+没有|沒有|mei2 you3|một hữu|830|v|không có, chưa
+在||zai4|tại|930|p|ở, tại; đang
+和||he2|hoà|880|c|và, với
+跟||gen1|cân|700|p|với, cùng; đi theo
+也||ye3|dã|860|d|cũng
+都||dou1|đô|870|d|đều, tất cả
+很||hen3|ngận|850|d|rất
+太||tai4|thái|760|d|quá, lắm
+就||jiu4|tựu|870|d|thì, liền, ngay
+还|還|hai2|hoàn|800|d|còn, vẫn
+还|還|huan2|hoàn|560|v|trả lại
+再||zai4|tái|720|d|lại, nữa (chưa xảy ra)
+又||you4|hựu|720|d|lại (đã xảy ra)
+这|這|zhe4|giá|920|z|này, đây
+那||na4|na|860|z|kia, đó
+哪||na3|na|720|z|nào
+这个|這個|zhe4 ge5|giá cá|820|z|cái này
+那个|那個|na4 ge5|na cá|760|z|cái kia, cái đó
+这里|這裡|zhe4 li3|giá lý|740|r|ở đây
+那里|那裡|na4 li3|na lý|660|r|ở kia, ở đó
+哪里|哪裡|na3 li3|na lý|680|r|ở đâu
+哪儿|哪兒|na3 er2|na nhi|560|r|ở đâu (khẩu ngữ)
+什么|什麼|shen2 me5|thập ma|860|r|gì, cái gì
+怎么|怎麼|zen3 me5|chẩm ma|800|d|làm sao, thế nào
+怎么样|怎麼樣|zen3 me5 yang4|chẩm ma dạng|700|r|như thế nào, thấy sao
+为什么|為什麼|wei4 shen2 me5|vị thập ma|740|d|tại sao
+谁|誰|shei2|thuỳ|740|r|ai
+多少||duo1 shao3|đa thiểu|700|r|bao nhiêu
+几|幾|ji3|kỷ|720|z|mấy
+吗|嗎|ma5|ma|850|y|không? (cuối câu hỏi)
+呢||ne5|ni|760|y|thế, nhỉ (cuối câu)
+吧||ba5|ba|780|y|đi, nhé, chứ
+啊||a5|a|740|y|à, a (cảm thán)
+把||ba3|bả|760|p|đem, lấy; cầm
+被||bei4|bị|760|p|bị, được
+给|給|gei3|cấp|780|p|cho, đưa
+对|對|dui4|đối|820|p|đúng; đối với
+从|從|cong2|tòng|760|p|từ (nơi, lúc)
+到||dao4|đáo|860|p|đến, tới
+因为|因為|yin1 wei4|nhân vị|760|c|bởi vì
+所以||suo3 yi3|sở dĩ|760|c|cho nên
+但是||dan4 shi4|đãn thị|760|c|nhưng
+可是||ke3 shi4|khả thị|660|c|nhưng, thế nhưng
+如果||ru2 guo3|như quả|760|c|nếu
+虽然|雖然|sui1 ran2|tuy nhiên|640|c|tuy, mặc dù
+还是|還是|hai2 shi4|hoàn thị|720|c|hay là; vẫn là
+或者||huo4 zhe3|hoặc giả|640|c|hoặc là
+可以||ke3 yi3|khả dĩ|820|V|có thể, được
+能||neng2|năng|820|V|có thể, có khả năng
+会|會|hui4|hội|860|V|biết (kỹ năng); sẽ
+要||yao4|yếu|880|V|muốn, cần; sắp
+想||xiang3|tưởng|800|V|muốn; nghĩ; nhớ
+应该|應該|ying1 gai1|ứng cai|720|V|nên, phải
+需要||xu1 yao4|nhu yếu|720|V|cần, nhu cầu
+已经|已經|yi3 jing1|dĩ kinh|760|d|đã, rồi
+正在||zheng4 zai4|chính tại|680|d|đang
+
+# Chào hỏi
+你好||ni3 hao3|nhĩ hảo|800|x|xin chào
+您好||nin2 hao3|nâm hảo|620|x|xin chào (kính trọng)
+谢谢|謝謝|xie4 xie5|tạ tạ|780|v|cảm ơn
+不客气|不客氣|bu4 ke4 qi5|bất khách khí|600|x|không có gì, đừng khách sáo
+对不起|對不起|dui4 bu5 qi3|đối bất khởi|660|x|xin lỗi
+没关系|沒關係|mei2 guan1 xi5|một quan hệ|640|x|không sao đâu
+再见|再見|zai4 jian4|tái kiến|660|x|tạm biệt
+请|請|qing3|thỉnh|760|v|mời, xin
+请问|請問|qing3 wen4|thỉnh vấn|640|v|xin hỏi
+早上好||zao3 shang5 hao3|tảo thượng hảo|560|x|chào buổi sáng
+晚安||wan3 an1|vãn an|560|x|chúc ngủ ngon
+欢迎|歡迎|huan1 ying2|hoan nghênh|660|v|chào mừng
+加油||jia1 you2|gia du|600|x|cố lên; đổ xăng
+恭喜||gong1 xi3|cung hỷ|560|v|chúc mừng
+新年快乐|新年快樂|xin1 nian2 kuai4 le4|tân niên khoái lạc|520|x|chúc mừng năm mới
+生日快乐|生日快樂|sheng1 ri4 kuai4 le4|sinh nhật khoái lạc|520|x|chúc mừng sinh nhật
+认识|認識|ren4 shi5|nhận thức|660|v|quen biết, nhận ra
+高兴|高興|gao1 xing4|cao hứng|640|a|vui, mừng
+
+# Con người, gia đình
+人||ren2|nhân|900|n|người
+男||nan2|nam|600|n|nam, trai
+女||nv3|nữ|640|n|nữ, gái
+女人||nv3 ren2|nữ nhân|600|n|phụ nữ, đàn bà
+男人||nan2 ren2|nam nhân|600|n|đàn ông
+女儿|女兒|nv3 er2|nữ nhi|580|n|con gái (của ai)
+儿子|兒子|er2 zi5|nhi tử|600|n|con trai (của ai)
+孩子||hai2 zi5|hài tử|680|n|trẻ con, con cái
+爸爸||ba4 ba5|bá bá|660|n|bố, ba
+妈妈|媽媽|ma1 ma5|ma ma|680|n|mẹ, má
+哥哥||ge1 ge5|ca ca|600|n|anh trai
+姐姐||jie3 jie5|thư thư|600|n|chị gái
+弟弟||di4 di5|đệ đệ|580|n|em trai
+妹妹||mei4 mei5|muội muội|580|n|em gái
+家||jia1|gia|820|N|nhà, gia đình
+家人||jia1 ren2|gia nhân|600|n|người nhà
+朋友||peng2 you5|bằng hữu|740|n|bạn bè
+女朋友||nv3 peng2 you5|nữ bằng hữu|580|n|bạn gái
+男朋友||nan2 peng2 you5|nam bằng hữu|580|n|bạn trai
+先生||xian1 sheng5|tiên sinh|700|n|ông, ngài; chồng
+小姐||xiao3 jie5|tiểu thư|600|n|cô, tiểu thư
+老师|老師|lao3 shi1|lão sư|700|n|thầy giáo, cô giáo
+学生|學生|xue2 sheng5|học sinh|720|n|học sinh, sinh viên
+同学|同學|tong2 xue2|đồng học|640|n|bạn học
+医生|醫生|yi1 sheng1|y sinh|620|n|bác sĩ
+老板|老闆|lao3 ban3|lão bản|620|n|ông chủ, sếp
+客人||ke4 ren2|khách nhân|560|n|khách
+客户|客戶|ke4 hu4|khách hộ|620|n|khách hàng
+同事||tong2 shi4|đồng sự|580|n|đồng nghiệp
+名字||ming2 zi5|danh tự|640|n|tên
+叫||jiao4|khiếu|720|v|gọi, tên là
+姓||xing4|tính|560|v|họ (tên)
+
+# Địa danh, ngôn ngữ
+越南||yue4 nan2|Việt Nam|640|N|Việt Nam
+越南人||yue4 nan2 ren2|Việt Nam nhân|540|n|người Việt Nam
+越南语|越南語|yue4 nan2 yu3|Việt Nam ngữ|520|n|tiếng Việt
+中国|中國|zhong1 guo2|Trung Quốc|820|N|Trung Quốc
+中国人|中國人|zhong1 guo2 ren2|Trung Quốc nhân|680|n|người Trung Quốc
+中文||zhong1 wen2|Trung văn|680|n|tiếng Trung
+汉语|漢語|han4 yu3|Hán ngữ|620|n|tiếng Hán, tiếng Trung
+汉字|漢字|han4 zi4|Hán tự|580|n|chữ Hán
+英语|英語|ying1 yu3|Anh ngữ|620|n|tiếng Anh
+拼音||pin1 yin1|bính âm|520|n|pinyin, phiên âm
+河内|河內|he2 nei4|Hà Nội|540|N|Hà Nội
+胡志明市||hu2 zhi4 ming2 shi4|Hồ Chí Minh thị|520|N|Thành phố Hồ Chí Minh
+北京||bei3 jing1|Bắc Kinh|740|N|Bắc Kinh
+上海||shang4 hai3|Thượng Hải|740|N|Thượng Hải
+广州|廣州|guang3 zhou1|Quảng Châu|640|N|Quảng Châu
+深圳||shen1 zhen4|Thâm Quyến|640|N|Thâm Quyến
+西安||xi1 an1|Tây An|600|N|Tây An (thành phố)
+台湾|台灣|tai2 wan1|Đài Loan|640|N|Đài Loan
+香港||xiang1 gang3|Hương Cảng|680|N|Hồng Kông
+美国|美國|mei3 guo2|Mỹ Quốc|740|N|nước Mỹ
+国家|國家|guo2 jia1|quốc gia|740|n|đất nước, quốc gia
+世界||shi4 jie4|thế giới|720|n|thế giới
+城市||cheng2 shi4|thành thị|680|n|thành phố
+
+# Động từ
+爱|愛|ai4|ái|760|v|yêu, thích
+喜欢|喜歡|xi3 huan5|hỷ hoan|740|v|thích
+吃||chi1|cật|740|v|ăn
+吃饭|吃飯|chi1 fan4|cật phạn|680|v|ăn cơm
+喝||he1|hát|660|v|uống
+看||kan4|khán|820|v|nhìn, xem, đọc
+看见|看見|kan4 jian4|khán kiến|640|v|nhìn thấy
+听|聽|ting1|thính|720|v|nghe
+听说|聽說|ting1 shuo1|thính thuyết|620|v|nghe nói
+说|說|shuo1|thuyết|880|v|nói
+说话|說話|shuo1 hua4|thuyết thoại|660|v|nói chuyện
+读|讀|du2|độc|600|v|đọc
+写|寫|xie3|tả|660|v|viết
+学|學|xue2|học|720|v|học
+学习|學習|xue2 xi2|học tập|720|v|học tập
+学校|學校|xue2 xiao4|học hiệu|680|N|trường học
+大学|大學|da4 xue2|đại học|720|N|đại học
+做||zuo4|tố|780|v|làm
+坐||zuo4|toạ|640|v|ngồi; đi (xe)
+作||zuo4|tác|660|v|làm; tác phẩm
+工作||gong1 zuo4|công tác|780|v|công việc, làm việc
+去||qu4|khứ|860|v|đi (đến đâu)
+来|來|lai2|lai|870|v|đến, lại
+走||zou3|tẩu|740|v|đi bộ, rời đi
+回||hui2|hồi|700|v|về, quay lại
+回家||hui2 jia1|hồi gia|660|v|về nhà
+买|買|mai3|mãi|680|v|mua
+卖|賣|mai4|mại|640|v|bán
+知道||zhi1 dao4|tri đạo|800|v|biết
+觉得|覺得|jue2 de5|giác đắc|760|v|cảm thấy, cho rằng
+明白||ming2 bai5|minh bạch|640|v|hiểu, rõ
+懂||dong3|đổng|620|v|hiểu
+帮|幫|bang1|bang|640|v|giúp
+帮助|幫助|bang1 zhu4|bang trợ|660|v|giúp đỡ
+等||deng3|đẳng|740|v|đợi; vân vân
+找||zhao3|trảo|700|v|tìm
+问|問|wen4|vấn|720|v|hỏi
+问题|問題|wen4 ti2|vấn đề|780|n|câu hỏi, vấn đề
+回答||hui2 da2|hồi đáp|600|v|trả lời
+开|開|kai1|khai|760|v|mở; lái (xe)
+开始|開始|kai1 shi3|khai thuỷ|740|v|bắt đầu
+关|關|guan1|quan|640|v|đóng, tắt
+用||yong4|dụng|780|v|dùng
+打||da3|đả|740|v|đánh; gọi (điện)
+打字||da3 zi4|đả tự|480|v|gõ chữ
+输入|輸入|shu1 ru4|thâu nhập|600|v|nhập vào, gõ vào
+睡觉|睡覺|shui4 jiao4|thuỵ giác|620|v|ngủ
+起床||qi3 chuang2|khởi sàng|540|v|thức dậy
+休息||xiu1 xi5|hưu tức|620|v|nghỉ ngơi
+住||zhu4|trú|700|v|ở, cư trú
+旅游|旅遊|lv3 you2|lữ du|620|v|du lịch
+发|發|fa1|phát|720|v|gửi, phát
+发展|發展|fa1 zhan3|phát triển|740|v|phát triển
+使用||shi3 yong4|sử dụng|700|v|sử dụng
+准备|準備|zhun3 bei4|chuẩn bị|680|v|chuẩn bị
+注意||zhu4 yi4|chú ý|680|v|chú ý
+结婚|結婚|jie2 hun1|kết hôn|620|v|kết hôn
+反感||fan3 gan3|phản cảm|460|v|ác cảm, khó chịu với
+
+# Tính từ
+好||hao3|hảo|900|a|tốt, được, khoẻ
+大||da4|đại|900|a|to, lớn
+小||xiao3|tiểu|820|a|nhỏ, bé
+多||duo1|đa|850|a|nhiều
+少||shao3|thiểu|740|a|ít
+新||xin1|tân|760|a|mới
+老||lao3|lão|740|a|già, cũ
+高||gao1|cao|740|a|cao
+长|長|chang2|trường|720|a|dài
+长|長|zhang3|trưởng|640|v|lớn lên; người đứng đầu
+重||zhong4|trọng|640|a|nặng
+重||chong2|trùng|540|v|lặp lại
+美||mei3|mỹ|660|a|đẹp
+漂亮||piao4 liang5|phiêu lượng|640|a|xinh đẹp
+好看||hao3 kan4|hảo khán|600|a|đẹp, hay
+好吃||hao3 chi1|hảo cật|600|a|ngon (đồ ăn)
+好喝||hao3 he1|hảo hát|500|a|ngon (đồ uống)
+快||kuai4|khoái|720|a|nhanh; sắp
+慢||man4|mạn|620|a|chậm
+快乐|快樂|kuai4 le4|khoái lạc|660|a|vui vẻ
+热|熱|re4|nhiệt|620|a|nóng
+冷||leng3|lãnh|600|a|lạnh
+贵|貴|gui4|quý|580|a|đắt; quý
+便宜||pian2 yi5|tiện nghi|580|a|rẻ
+重要||zhong4 yao4|trọng yếu|720|a|quan trọng
+简单|簡單|jian3 dan1|giản đơn|660|a|đơn giản
+难|難|nan2|nan|660|a|khó
+方便||fang1 bian4|phương tiện|660|a|thuận tiện
+累||lei4|luỵ|580|a|mệt
+忙||mang2|mang|600|a|bận
+白||bai2|bạch|640|a|trắng
+黑||hei1|hắc|620|a|đen
+红|紅|hong2|hồng|640|a|đỏ
+绿|綠|lv4|lục|560|a|xanh lá
+
+# Danh từ
+东西|東西|dong1 xi5|đông tây|720|n|đồ vật, thứ
+事||shi4|sự|760|n|việc, chuyện
+事情||shi4 qing5|sự tình|700|n|sự việc, chuyện
+时候|時候|shi2 hou5|thời hậu|780|n|lúc, khi
+时间|時間|shi2 jian1|thời gian|780|n|thời gian
+地方||di4 fang5|địa phương|720|n|nơi, chỗ
+办法|辦法|ban4 fa3|biện pháp|680|n|cách, biện pháp
+方案||fang1 an4|phương án|600|n|phương án
+公司||gong1 si1|công ty|740|N|công ty
+电话|電話|dian4 hua4|điện thoại|700|n|điện thoại
+手机|手機|shou3 ji1|thủ cơ|700|n|điện thoại di động
+电脑|電腦|dian4 nao3|điện não|660|n|máy tính
+键盘|鍵盤|jian4 pan2|kiện bàn|480|n|bàn phím
+网络|網絡|wang3 luo4|võng lạc|660|n|mạng, internet
+软件|軟件|ruan3 jian4|nhuyễn kiện|640|n|phần mềm
+手||shou3|thủ|720|n|tay
+书|書|shu1|thư|680|n|sách
+字||zi4|tự|680|n|chữ
+词|詞|ci2|từ|600|n|từ (ngữ)
+意思||yi4 si5|ý tứ|680|n|ý nghĩa
+词典|詞典|ci2 dian3|từ điển|480|n|từ điển
+水||shui3|thuỷ|740|n|nước
+茶||cha2|trà|620|n|trà, chè
+咖啡||ka1 fei1|ca phê|620|n|cà phê
+牛奶||niu2 nai3|ngưu nãi|560|n|sữa bò
+啤酒||pi2 jiu3|ti tửu|560|n|bia
+饭|飯|fan4|phạn|660|n|cơm, bữa ăn
+菜||cai4|thái|640|n|món ăn; rau
+米饭|米飯|mi3 fan4|mễ phạn|520|n|cơm trắng
+面条|麵條|mian4 tiao2|miến điều|520|n|mì sợi
+水果||shui3 guo3|thuỷ quả|580|n|trái cây
+钱|錢|qian2|tiền|720|n|tiền
+价格|價格|jia4 ge2|giá cách|680|n|giá cả
+商店||shang1 dian4|thương điếm|580|N|cửa hàng
+饭店|飯店|fan4 dian4|phạn điếm|580|N|nhà hàng, khách sạn
+医院|醫院|yi1 yuan4|y viện|660|N|bệnh viện
+机场|機場|ji1 chang3|cơ trường|600|N|sân bay
+车|車|che1|xa|740|n|xe
+火车|火車|huo3 che1|hoả xa|580|n|tàu hoả
+飞机|飛機|fei1 ji1|phi cơ|620|n|máy bay
+路||lu4|lộ|680|n|đường
+门|門|men2|môn|700|n|cửa
+房子||fang2 zi5|phòng tử|600|n|căn nhà
+猫|貓|mao1|miêu|600|n|mèo
+狗||gou3|cẩu|600|n|chó
+天气|天氣|tian1 qi4|thiên khí|620|n|thời tiết
+雨||yu3|vũ|580|n|mưa
+花||hua1|hoa|660|n|hoa; tiêu (tiền)
+电影|電影|dian4 ying3|điện ảnh|660|n|phim
+音乐|音樂|yin1 yue4|âm nhạc|660|n|âm nhạc
+生活||sheng1 huo2|sinh hoạt|740|n|cuộc sống
+身体|身體|shen1 ti3|thân thể|680|n|cơ thể, sức khoẻ
+心||xin1|tâm|740|n|tim, lòng
+爱情|愛情|ai4 qing2|ái tình|600|n|tình yêu
+经济|經濟|jing1 ji4|kinh tế|700|n|kinh tế
+文化||wen2 hua4|văn hoá|700|n|văn hoá
+历史|歷史|li4 shi3|lịch sử|680|n|lịch sử
+社会|社會|she4 hui4|xã hội|720|n|xã hội
+银行|銀行|yin2 hang2|ngân hàng|660|N|ngân hàng
+
+# Thời gian
+今天||jin1 tian1|kim thiên|760|t|hôm nay
+明天||ming2 tian1|minh thiên|700|t|ngày mai
+昨天||zuo2 tian1|tạc thiên|660|t|hôm qua
+现在|現在|xian4 zai4|hiện tại|780|t|bây giờ
+以后|以後|yi3 hou4|dĩ hậu|700|t|sau này, sau khi
+以前||yi3 qian2|dĩ tiền|680|t|trước đây, trước khi
+早上||zao3 shang5|tảo thượng|620|t|buổi sáng
+中午||zhong1 wu3|trung ngọ|560|t|buổi trưa
+下午||xia4 wu3|hạ ngọ|620|t|buổi chiều
+晚上||wan3 shang5|vãn thượng|660|t|buổi tối
+年||nian2|niên|860|q|năm
+月||yue4|nguyệt|800|t|tháng; mặt trăng
+日||ri4|nhật|780|q|ngày; mặt trời
+天||tian1|thiên|800|q|trời; ngày
+星期||xing1 qi1|tinh kỳ|620|q|tuần, thứ
+小时|小時|xiao3 shi2|tiểu thời|640|q|tiếng đồng hồ
+分钟|分鐘|fen1 zhong1|phân chung|620|q|phút
+
+# Số, lượng từ, phương vị
+一||yi1|nhất|940|m|một
+二||er4|nhị|760|m|hai (số đếm)
+两|兩|liang3|lưỡng|780|m|hai (đi với lượng từ)
+三||san1|tam|780|m|ba
+四||si4|tứ|720|m|bốn
+五||wu3|ngũ|720|m|năm (số)
+六||liu4|lục|680|m|sáu
+七||qi1|thất|660|m|bảy
+八||ba1|bát|680|m|tám
+九||jiu3|cửu|660|m|chín
+十||shi2|thập|740|m|mười
+百||bai3|bách|640|m|trăm
+千||qian1|thiên|640|m|nghìn
+万|萬|wan4|vạn|680|m|mười nghìn, vạn
+个|個|ge4|cá|900|q|cái, chiếc (lượng từ chung)
+一个|一個|yi1 ge4|nhất cá|860|Q|một cái, một
+一点|一點|yi1 dian3|nhất điểm|680|q|một chút
+一起||yi1 qi3|nhất khởi|700|d|cùng nhau
+一下||yi1 xia4|nhất hạ|680|q|một chút, một cái
+点|點|dian3|điểm|760|q|giờ; điểm; gọi (món)
+块|塊|kuai4|khối|600|q|đồng (tiền); miếng
+次||ci4|thứ|700|q|lần
+本||ben3|bản|680|q|quyển; gốc
+杯||bei1|bôi|560|q|cốc, ly
+上||shang4|thượng|880|f|trên; lên
+下||xia4|hạ|840|f|dưới; xuống
+中||zhong1|trung|860|f|giữa, trong; Trung
+里|裡|li3|lý|820|f|bên trong
+外||wai4|ngoại|680|f|ngoài
+前||qian2|tiền|720|f|trước
+后|後|hou4|hậu|760|f|sau
+左||zuo3|tả|540|f|trái
+右||you4|hữu|540|f|phải (bên)
+东|東|dong1|đông|600|f|phía đông
+西||xi1|tây|620|f|phía tây
+南||nan2|nam|600|f|phía nam
+北||bei3|bắc|600|f|phía bắc
+先||xian1|tiên|700|d|trước, trước tiên
+种|種|zhong3|chủng|740|q|loại, giống
+种|種|zhong4|chủng|520|v|trồng
+
+# Bổ sung cho mẫu câu
+比||bi3|tỷ|680|p|so với, hơn
+过|過|guo4|quá|720|g|từng (đã trải qua); qua
+着|著|zhe5|trứ|720|g|đang (trạng thái kéo dài)
+最||zui4|tối|720|d|nhất
+真||zhen1|chân|660|d|thật là
+常常||chang2 chang2|thường thường|600|d|thường hay
+非常||fei1 chang2|phi thường|680|d|vô cùng
+可能||ke3 neng2|khả năng|680|V|có lẽ, có khả năng
+别|別|bie2|biệt|640|d|đừng
+让|讓|rang4|nhượng|700|p|để, khiến
+张|張|zhang1|trương|640|q|tấm, tờ, cái (vật phẳng)
+只|隻|zhi1|chích|600|q|con (động vật)
+只||zhi3|chỉ|700|d|chỉ
+件||jian4|kiện|620|q|cái (áo); việc
+辆|輛|liang4|lượng|540|q|chiếc (xe)
+衣服||yi1 fu5|y phục|620|n|quần áo
+吃完||chi1 wan2|cật hoàn|460|v|ăn xong
+见|見|jian4|kiến|680|v|gặp, thấy

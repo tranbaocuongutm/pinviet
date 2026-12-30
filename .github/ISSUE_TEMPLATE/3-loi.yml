@@ -1,0 +1,19 @@
+name: Lỗi phần mềm
+description: Khung không hiện, bàn phím tắt, không cài được
+labels: [lỗi]
+body:
+  - type: dropdown
+    id: os
+    attributes: { label: Hệ máy, options: [macOS, Windows, Android, iPhone, Bản web] }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Phiên bản hệ máy và PinViet, placeholder: "macOS 26.1, PinViet 0.1.3" }
+    validations: { required: true }
+  - type: input
+    id: app
+    attributes: { label: Gõ trong ứng dụng nào, placeholder: "Ghi chú, Zalo, Chrome" }
+  - type: textarea
+    id: steps
+    attributes: { label: Làm gì thì gặp lỗi, description: Kể từng bước. Có ảnh chụp thì càng tốt. }
+    validations: { required: true }

@@ -1,0 +1,13 @@
+[package]
+name = "pinviet-cli"
+description = "Gõ thử trong terminal và nạp từ điển CEDICT"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "pinviet"
+path = "src/main.rs"
+
+[dependencies]
+pinviet-core = { path = "../core" }

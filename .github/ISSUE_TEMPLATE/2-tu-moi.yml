@@ -1,0 +1,18 @@
+name: Thêm hoặc sửa từ
+description: Từ còn thiếu, nghĩa chưa sát, sai âm Hán Việt
+labels: [từ điển]
+body:
+  - type: input
+    id: word
+    attributes: { label: Từ tiếng Trung, placeholder: "奶茶" }
+    validations: { required: true }
+  - type: input
+    id: pinyin
+    attributes: { label: Pinyin, placeholder: "nǎi chá" }
+  - type: input
+    id: gloss
+    attributes: { label: Nghĩa tiếng Việt ngắn gọn, placeholder: "trà sữa" }
+    validations: { required: true }
+  - type: textarea
+    id: example
+    attributes: { label: Câu ví dụ hoặc nguồn tham khảo }

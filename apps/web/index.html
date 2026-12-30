@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PinViet: gõ tiếng Trung, hiểu bằng tiếng Việt</title>
+<style>
+:root{--bg:#f4f5f3;--sheet:#fff;--board:#d5d9d6;--key:#fff;--key2:#b4bbb7;--ink:#18201c;--dim:#5b6661;--line:#dfe3e0;--accent:#0b6b4b;--accent-bg:#e2f1ea;--fix:#a63a16;--fix-bg:#fbeae3}
+@media(prefers-color-scheme:dark){:root{--bg:#101412;--sheet:#1a201d;--board:#252c29;--key:#48524d;--key2:#343c38;--ink:#eef2ef;--dim:#a3aea8;--line:#313a35;--accent:#6fd3ab;--accent-bg:#1c3a2e;--fix:#ffab8a;--fix-bg:#422418}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC",sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#app{height:100dvh;max-width:520px;margin:auto;display:flex;flex-direction:column;background:var(--sheet)}
+header{display:flex;align-items:center;gap:4px;padding:10px 12px;border-bottom:1px solid var(--line)}
+header b{font-size:18px;margin-right:auto}
+header button{min-height:40px;padding:0 12px;border-radius:9px;color:var(--accent);font-size:15px}
+#doc{flex:1;min-height:76px;width:100%;resize:none;border:0;outline:0!important;padding:16px;background:none;color:inherit;font-family:inherit;font-size:26px;line-height:1.5}
+#help{border-top:1px solid var(--line);padding:8px 14px;height:138px;overflow:auto;font-size:14px}
+#help .typing{color:var(--dim)}
+.tip{border-radius:8px;padding:6px 10px;margin-bottom:6px;background:var(--accent-bg)}
+.tip b{color:var(--accent)} .tip.fix{background:var(--fix-bg)} .tip.fix b{color:var(--fix)}
+.tip span{display:block}
+#board{background:var(--board);padding:6px 4px calc(8px + env(safe-area-inset-bottom))}
+#bar{display:flex;align-items:center;min-height:36px;padding:0 8px;gap:8px}
+#pre{flex:1;font-size:18px;overflow:hidden;white-space:nowrap}
+#pre:empty::before{content:attr(data-empty);color:var(--dim);font-size:14px}
+#bar button{min-height:36px;padding:0 10px;color:var(--accent);font-size:14px}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;height:176px;overflow-y:auto;padding:0 3px 4px;align-content:start}
+#app.wide #grid{height:396px} #app.wide #keys{display:none}
+.cell{background:var(--key);border-radius:8px;padding:5px 4px;min-height:84px;min-width:0;text-align:center;display:flex;flex-direction:column;align-items:center}
+.cell.on{box-shadow:inset 0 0 0 2px var(--accent)}
+.cell.w2{grid-column:span 2} .cell.w4{grid-column:span 4}
+.cell i{font-style:normal;font-size:12px;color:var(--dim);max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cell strong{font-size:23px;font-weight:500;line-height:1.25;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.cell small{font-size:12px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.none{grid-column:1/-1;color:var(--dim);text-align:center;padding:40px 16px}
+.row{display:flex;justify-content:center;gap:5px;margin-top:8px;padding:0 2px}
+.row button{flex:1;max-width:46px;height:44px;border-radius:7px;background:var(--key);font-size:21px;padding:0}
+.row .fn{background:var(--key2);max-width:none;flex:1.5;font-size:15px}
+.row .space{max-width:none;flex:5;font-size:15px}
+.row button:active{filter:brightness(.88)}
+dialog{border:0;border-radius:14px;width:min(480px,94vw);max-height:80vh;background:var(--sheet);color:inherit;padding:16px}
+dialog h2{margin:0 0 8px;font-size:18px}
+dialog li{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+dialog ul{list-style:none;margin:0 0 12px;padding:0} dialog li strong{font-size:22px;font-weight:500;min-width:64px}
+dialog li span{flex:1} dialog li em{font-style:normal;color:var(--dim);display:block;font-size:14px}
+dialog button{min-height:40px;padding:0 14px;color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><b>PinViet</b>
+    <button id="script" aria-label="Đổi giản thể, phồn thể">简 giản thể</button>
+    <button id="review">Ôn từ</button></header>
+  <textarea id="doc" inputmode="none" aria-label="Văn bản" placeholder="Gõ thử: woaiyuenan" spellcheck="false"></textarea>
+  <div id="help" aria-live="polite"></div>
+  <div id="board">
+    <div id="bar"><div id="pre"></div><button id="speak" hidden>Nghe</button><button id="more" hidden>Mở rộng</button></div>
+    <div id="grid"></div>
+    <div id="keys"></div>
+  </div>
+</div>
+<dialog id="dlg"><h2>Từ đã gõ</h2><ul></ul><button id="close">Đóng</button></dialog>
+<script type="module">
+const $ = s => document.querySelector(s), doc = $('#doc');
+const {instance: {exports: w}} = await WebAssembly.instantiate(await (await fetch('pinviet.wasm')).arrayBuffer(), {});
+const enc = new TextEncoder, dec = new TextDecoder;
+const mem = () => new Uint8Array(w.memory.buffer);
+const read = p => { if (!p) return null; const m = mem(); const s = dec.decode(m.slice(p, m.indexOf(0, p))); w.pv_string_free(p); return s; };
+const pass = (s, f) => { const b = enc.encode(s + '\0'), p = w.pv_alloc(b.length); mem().set(b, p); try { return f(p); } finally { w.pv_dealloc(p, b.length); } };
+// Có từ điển lớn thì dùng, không thì dùng bộ từ có sẵn trong lõi.
+const big = await fetch('dict.txt').then(r => r.ok ? r.text() : null).catch(() => null);
+const pv = (big && pass(big, p => w.pv_new(p, 0))) || w.pv_new(0, 0);
+const store = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } };
+pass(store.get('pinviet.learned') ?? '', p => w.pv_import_learned(pv, p));
+
+let list = [], at = 0, viet = null, trad = false, plane = 'abc';
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+function insert(text) {
+  doc.setRangeText(text, doc.selectionStart, doc.selectionEnd, 'end');
+  doc.scrollTop = doc.scrollHeight;
+}
+function refresh() {
+  if (viet !== null) {
+    list = JSON.parse(pass(viet, p => read(w.pv_lookup(pv, p, 40))));
+    $('#pre').textContent = viet; 
+  } else {
+    if (!w.pv_is_composing(pv)) pass(doc.value.slice(0, doc.selectionStart), p => w.pv_set_context(pv, p));
+    const s = JSON.parse(read(w.pv_state(pv, 60)));
+    list = s.candidates; $('#pre').textContent = s.preedit;
+  }
+  $('#pre').dataset.empty = viet !== null ? 'Gõ nghĩa tiếng Việt, có dấu hoặc không' : list.length ? 'Từ có thể gõ tiếp' : 'Gõ pinyin, hoặc bấm Việt để tra ngược';
+  at = 0; draw();
+  $('#pre').scrollLeft = 1e6; // luôn thấy phần vừa gõ
+}
+function draw() {
+  const g = $('#grid'); g.replaceChildren();
+  list.forEach((c, i) => {
+    const n = [...c.text].length;
+    const b = el('button', 'cell' + (n > 6 ? ' w4' : n > 3 ? ' w2' : '') + (i === at ? ' on' : ''));
+    b.append(el('i', '', c.pinyin), el('strong', '', c.text), el('small', '', c.gloss));
+    if (c.hanviet) b.title = 'Hán Việt: ' + c.hanviet;
+    b.onclick = () => choose(i);
+    g.append(b);
+  });
+  if (!list.length && (viet || w.pv_is_composing(pv))) g.append(el('div', 'none', viet ? 'Chưa có từ này trong từ điển.' : 'Không có chữ nào khớp. Kiểm tra lại pinyin.'));
+  $('#speak').hidden = $('#more').hidden = !list.length;
+  if (!list.length) $('#app').classList.remove('wide');
+  $('#more').textContent = $('#app').classList.contains('wide') ? 'Bàn phím' : 'Mở rộng';
+  help();
+}
+function help() {
+  const h = $('#help'); h.replaceChildren();
+  const c = list[at], composing = viet !== null || w.pv_is_composing(pv);
+  // Khi chưa gõ, chỉ xét câu đã có, không xét từ đoán.
+  const t = JSON.parse(read(w.pv_tips(pv, composing ? at : 1e6, 2)));
+  if (c && composing) h.append(el('div', 'typing', [c.hanviet && 'Hán Việt: ' + c.hanviet, t.typing].filter(Boolean).join('. ')));
+  for (const x of t.tips) {
+    const d = el('div', 'tip ' + x.kind);
+    d.append(el('b', '', (x.kind === 'fix' ? 'Nên sửa: ' : '') + x.title), el('span', '', x.body), el('span', '', x.example));
+    h.append(d);
+  }
+}
+function choose(i) {
+  const text = read(w.pv_select(pv, i));
+  if (text) { insert(text); viet = null; $('#app').classList.remove('wide'); store.set('pinviet.learned', read(w.pv_export_learned(pv))); keys(); }
+  refresh();
+}
+const PUNCT = {',': '，', '.': '。', '?': '？', '!': '！', ':': '：', ';': '；'};
+function press(k) {
+  if (k === 'back') {
+    if (viet !== null) { if (viet) viet = [...viet].slice(0, -1).join(''); else { viet = null; keys(); } }
+    else if (!w.pv_backspace(pv)) { if (doc.selectionStart === doc.selectionEnd && doc.selectionStart) doc.selectionStart -= [...doc.value.slice(0, doc.selectionStart)].at(-1).length; insert(''); }
+  } else if (k === 'space') {
+    if (viet !== null) viet += ' ';
+    else if (w.pv_is_composing(pv)) { if (list.length) return choose(at); }
+    else insert(' ');
+  } else if (k === 'enter') {
+    if (viet !== null) { if (list.length) return choose(at); }
+    else insert(w.pv_is_composing(pv) ? read(w.pv_commit_raw(pv)) : '\n');
+  } else if (k === 'viet') { if (w.pv_is_composing(pv)) w.pv_clear(pv); viet = viet === null ? '' : null; plane = 'abc'; keys(); }
+  else if (k === '123' || k === 'abc') { plane = k; return keys(); }
+  else if (viet !== null) viet += k;
+  else if (!w.pv_input(pv, k.codePointAt(0))) {
+    if (w.pv_is_composing(pv) && list.length) { const t = read(w.pv_select(pv, 0)); insert(t ?? read(w.pv_commit_raw(pv))); }
+    insert(PUNCT[k] ?? k);
+  }
+  refresh();
+}
+function keys() {
+  const letters = plane === 'abc' ? ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'] : ['1234567890', ',.?!:;\'"', '()-+=%@'];
+  const name = {back: 'Xoá', space: viet !== null ? 'dấu cách' : 'chọn ô đầu', enter: 'Enter', viet: viet !== null ? '拼音' : 'Việt', 123: '123', abc: 'abc'};
+  const root = $('#keys'); root.replaceChildren();
+  const rows = letters.map(r => [...r]); rows[2] = ["'", ...rows[2], 'back']; if (plane !== 'abc') rows[2].shift();
+  rows.push([plane === 'abc' ? '123' : 'abc', 'viet', 'space', 'enter']);
+  for (const r of rows) {
+    const d = el('div', 'row');
+    for (const k of r) { const b = el('button', k === 'space' ? 'space' : name[k] ? 'fn' : '', name[k] ?? k); b.onpointerdown = e => e.preventDefault(); b.onclick = () => press(k); d.append(b); }
+    root.append(d);
+  }
+}
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing || $('#dlg').open) return;
+  const composing = viet !== null || w.pv_is_composing(pv), k = e.key;
+  const go = f => { e.preventDefault(); f(); };
+  if (e.target.closest?.('header') && (k === 'Enter' || k === ' ')) return;
+  if (composing && list.length && /^[1-9]$/.test(k)) return go(() => list[k - 1] && choose(k - 1));
+  if (list.length && k === 'Tab' && !e.shiftKey && (composing || document.activeElement === doc)) return go(() => choose(at));
+  if (composing && list.length && /^Arrow/.test(k)) return go(() => { at = Math.max(0, Math.min(list.length - 1, at + {ArrowRight: 1, ArrowLeft: -1, ArrowDown: 4, ArrowUp: -4}[k])); draw(); $('.cell.on')?.scrollIntoView({block: 'nearest'}); });
+  if (k === 'Escape' && composing) return go(() => { w.pv_clear(pv); viet = null; keys(); refresh(); });
+  if (k === 'Backspace') return go(() => press('back'));
+  if (k === 'Enter') return go(() => press('enter'));
+  if (k === ' ') return go(() => press('space'));
+  if ([...k].length === 1) return go(() => press(viet !== null ? k : /[A-Z]/.test(k) && !composing ? k.toLowerCase() : k));
+});
+doc.addEventListener('click', () => { if (!w.pv_is_composing(pv) && viet === null) refresh(); });
+doc.addEventListener('input', refresh);
+$('#more').onclick = () => { $('#app').classList.toggle('wide'); draw(); };
+$('#speak').onclick = () => { const u = new SpeechSynthesisUtterance(list[at].text); u.lang = trad ? 'zh-TW' : 'zh-CN'; u.rate = .8; speechSynthesis.cancel(); speechSynthesis.speak(u); };
+$('#script').onclick = () => { trad = !trad; w.pv_set_options(pv, trad, true); $('#script').textContent = trad ? '繁 phồn thể' : '简 giản thể'; refresh(); };
+$('#review').onclick = () => {
+  const ul = $('#dlg ul'); ul.replaceChildren();
+  const words = JSON.parse(read(w.pv_review(pv, 50)));
+  for (const x of words) { const li = el('li'), s = el('span'); s.append(`${x.pinyin}. ${x.gloss}`, el('em', '', x.hanviet && 'Hán Việt: ' + x.hanviet)); li.append(el('strong', '', x.text), s, el('em', '', x.count + ' lần')); ul.append(li); }
+  if (!words.length) ul.append(el('li', '', 'Chưa có từ nào. Những từ bạn gõ sẽ hiện ở đây để ôn lại.'));
+  $('#dlg').showModal();
+};
+$('#close').onclick = () => $('#dlg').close();
+keys(); refresh(); doc.focus();
+</script>
+</body>
+</html>

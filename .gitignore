@@ -1,0 +1,14 @@
+target/
+build/
+.DS_Store
+apps/web/pinviet.wasm
+data/downloads/
+apps/web/dict.txt
+apps/ios/PinViet.xcodeproj/
+apps/ios/*/Info.plist
+apps/web/NOTICE.md
+# Tạo bằng scripts/build-dict.sh
+data/dict.txt
+__pycache__/
+*.keystore
+*.jks

@@ -1,0 +1,19 @@
+//! Bộ máy gõ pinyin → chữ Hán cho người Việt. Không phụ thuộc hệ điều hành,
+//! không dùng mạng, không có thư viện ngoài.
+
+mod check;
+mod dict;
+mod engine;
+mod lang;
+pub mod pinyin;
+mod session;
+mod style;
+mod telex;
+
+pub use check::{sentences, Check};
+pub use dict::{Dict, DictError, Entry, SEED};
+pub use engine::{Candidate, Engine, Kind, Options};
+pub use lang::{strip_vietnamese, Tip, Word};
+pub use session::Session;
+pub use style::{keeps_meaning, restyle, Style};
+pub use telex::Telex;

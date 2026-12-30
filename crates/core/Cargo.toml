@@ -1,0 +1,6 @@
+[package]
+name = "pinviet-core"
+description = "Bộ máy gõ pinyin tiếng Trung có giải nghĩa tiếng Việt"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
