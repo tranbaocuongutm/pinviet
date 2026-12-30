@@ -101,10 +101,12 @@ struct StartView: View {
                     Text("Phím tắt").font(.headline)
                     Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 8) {
                         row("Shift", "Đổi Trung và Việt. Chạm tiếp để sang Dịch")
-                        row("Shift phải", "Vào thẳng Dịch Việt sang Trung")
+                        row("Shift phải", "Vào thẳng Dịch, chạm lần nữa để ra")
                         row("Dấu cách", "Nhận từ đang chọn")
+                        row("1 đến 9", "Chọn từ theo số")
                         row("Tab", "Sửa câu vừa gõ sai")
-                        row("Bôi đen chữ Hán", "Chấm từng câu, Enter để sửa")
+                        row("Bôi đen chữ Hán", "Enter sửa câu đang xem, Shift + Enter sửa hết")
+                        row("Esc", "Đóng khung")
                     }
                 }
             }
@@ -278,7 +280,10 @@ struct ReviewView: View {
             }
         } else {
             HStack(alignment: .firstTextBaseline) {
-                Text(trim(c.text)).font(.system(size: 24, weight: .medium))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(trim(c.text)).font(.system(size: 24, weight: .medium))
+                    Text(c.before).font(.callout).foregroundStyle(.secondary)
+                }
                 Spacer()
                 if c.wrong { Button("Sửa câu này") { fix(item.id) } } else { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
             }

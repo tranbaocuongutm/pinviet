@@ -35,7 +35,7 @@ final class CandidateView extends LinearLayout {
         setPadding(dp(4), dp(4), dp(4), dp(4));
         setBackground(round(back, 10));
         tip = text("", 12, ink);
-        tip.setMaxLines(3);
+        tip.setMaxLines(4);
         tip.setPadding(dp(6), 0, dp(6), dp(4));
         addView(tip);
         grid = new LinearLayout(c);
@@ -116,11 +116,11 @@ final class CandidateView extends LinearLayout {
         GradientDrawable bg = round(card, 7);
         if (first) bg.setStroke(dp(2), 0xFF0F8A60);
         b.setBackground(bg);
-        b.addView(line(c.pinyin, 11, dim));
         TextView han = line(c.text, 20, ink);
         han.setTypeface(Typeface.DEFAULT);
         han.setTextLocale(java.util.Locale.SIMPLIFIED_CHINESE);
         b.addView(han);
+        b.addView(line(c.pinyin, 11, dim));
         b.addView(line(c.gloss, 11, ink));
         b.setContentDescription(c.text + ", " + c.gloss);
         b.setOnClickListener(v -> pick.accept(i));

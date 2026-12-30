@@ -70,6 +70,13 @@ fn tach_cau_giu_nguyen_van() {
 }
 
 #[test]
+fn pinyin_tung_chu() {
+    let e = engines().pop().unwrap();
+    assert_eq!(e.readings("我昨天去。"), ["wǒ", "zuó", "tiān", "qù", ""]);
+    assert_eq!(e.pinyin("我去 (tôi đi)，好！"), "wǒ qù hǎo");
+}
+
+#[test]
 fn ke_lai_da_sua_gi() {
     let e = engines().pop().unwrap();
     for (old, new, notes) in [

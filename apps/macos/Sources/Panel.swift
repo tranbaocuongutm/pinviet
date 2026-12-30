@@ -40,6 +40,8 @@ struct ReviewPage {
     var done: [Fixed]?
     /// Chấm lúc đang gõ: Tab để sửa, vì Enter còn dùng để gửi tin.
     var typed = false
+    /// Pinyin của câu đang đề nghị.
+    var pinyin = ""
 }
 
 struct Fixed { let old, new: String; let change: Change; let reason: String }
@@ -170,14 +172,15 @@ struct PanelView: View {
             .buttonStyle(.plain).font(.system(size: 11, weight: .semibold)).foregroundStyle(soft)
             if let fixed {
                 marked(c.text, against: fixed, .red, strike: true).font(.system(size: 16))
+                Text(c.before).font(.system(size: 11)).foregroundStyle(soft)
                 marked(fixed, against: c.text, .green, strike: false).font(.system(size: 21, weight: .medium))
                     .contentShape(Rectangle()).onTapGesture { model.onFix() }
             } else {
                 Text(c.text.trimmingCharacters(in: .whitespacesAndNewlines)).font(.system(size: 21, weight: .medium))
             }
-            // Pinyin và nghĩa đi theo câu đã sửa bằng luật, không theo câu AI.
+            Text(p.pinyin).font(.system(size: 11)).foregroundStyle(soft)
+            // Nghĩa đi theo câu đã sửa bằng luật, không theo câu AI.
             if c.wrong || fixed == nil {
-                Text(c.pinyin).font(.system(size: 11)).foregroundStyle(soft)
                 Text(c.gloss).font(.system(size: 11)).foregroundStyle(soft)
             }
             Text(c.wrong ? c.reason : fixed != nil ? "AI gợi ý sửa, bạn nên xem lại" : "Chưa thấy lỗi")
@@ -190,7 +193,7 @@ struct PanelView: View {
                     pill("Sửa câu này", p.typed ? "Tab" : "Enter", main: true) { model.onFix() }
                     if p.wrong > 1 { pill("Sửa hết \(p.wrong) câu", "⇧ Enter", main: false) { model.onFixAll() } }
                     Spacer(minLength: 0)
-                    Text((p.total > 1 ? "← → câu khác · " : "") + "Esc đóng").font(.system(size: 10.5)).foregroundStyle(soft)
+                    Text((p.total > 1 ? "← → câu khác · " : "") + "Esc đóng").font(.system(size: 10.5)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(soft)
                 }
                 .padding(.top, 2)
             }
@@ -212,6 +215,7 @@ struct PanelView: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .lineLimit(1).fixedSize()
     }
 
     /// Vừa sửa xong: diễn lại chữ nào đi đâu, rồi ghi từng việc và lý do.
@@ -242,8 +246,8 @@ struct PanelView: View {
     /// Câu dịch: hiện trọn câu, xuống dòng khi dài.
     private func translation(_ c: Candidate) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(c.pinyin).font(.system(size: 11)).foregroundStyle(.primary.opacity(0.7))
             Text(c.text).font(.system(size: 21, weight: .medium))
+            Text(c.pinyin).font(.system(size: 11)).foregroundStyle(.primary.opacity(0.7))
             Text(c.gloss).font(.system(size: 11)).foregroundStyle(.primary.opacity(0.7))
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -279,16 +283,16 @@ struct PanelView: View {
         let base = c.kind == "extension" ? model.candidates[0].text : ""
         let more = !base.isEmpty && c.text.hasPrefix(base)
         return VStack(spacing: 1) {
-            HStack(spacing: 4) {
-                if i < 9, !["prediction", "lookup"].contains(c.kind) { Text("\(i + 1)").font(.system(size: 9, design: .rounded)) }
-                Text(c.kind == "translation" ? "Cách viết khác (AI)" : c.pinyin).font(.system(size: 10))
-            }
-            .foregroundStyle(soft)
-            HStack(spacing: 1) {
+            if c.kind == "translation" { Text("Cách viết khác (AI)").font(.system(size: 10)).foregroundStyle(soft) }
+            HStack(alignment: .firstTextBaseline, spacing: 1) {
+                if i < 9, !["prediction", "lookup"].contains(c.kind) {
+                    Text("\(i + 1)").font(.system(size: 9, design: .rounded)).foregroundStyle(soft).padding(.trailing, 3)
+                }
                 if more { Text("…").foregroundStyle(soft) }
                 Text(more ? String(c.text.dropFirst(base.count)) : c.text)
             }
             .font(.system(size: c.kind == "translation" ? 15 : 19))
+            Text(c.pinyin).font(.system(size: 10)).foregroundStyle(soft)
             Text(c.gloss).font(.system(size: 10.5)).truncationMode(.tail)
         }
         .lineLimit(1)
@@ -312,11 +316,14 @@ struct PanelView: View {
     private func grammar(_ c: Candidate) -> some View {
         let tip = model.tips.tips.first, fix = tip?.kind == "fix"
         let title = tip.map { (fix ? "Nên sửa: " : "") + $0.title } ?? model.tips.structure
-        return HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(title.isEmpty ? c.gloss : title).fontWeight(.bold)
-                .foregroundStyle(fix ? Color.orange : .primary)
-                .layoutPriority(1)
-            if let tip { Text(tip.example).foregroundStyle(.primary.opacity(0.75)) }
+        return VStack(alignment: .leading, spacing: 1) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(title.isEmpty ? c.gloss : title).fontWeight(.bold)
+                    .foregroundStyle(fix ? Color.orange : .primary)
+                    .layoutPriority(1)
+                if let tip { Text(tip.example).foregroundStyle(.primary.opacity(0.75)) }
+            }
+            if let tip, !tip.pinyin.isEmpty { Text(tip.pinyin).font(.system(size: 11)).foregroundStyle(.primary.opacity(0.7)) }
         }
         .font(.system(size: 12))
         .lineLimit(1)
@@ -359,8 +366,8 @@ struct PanelView: View {
         let on = i == model.highlighted
         let soft: Color = on ? .white.opacity(0.85) : .secondary
         return VStack(spacing: 1) {
-            Text(c.pinyin).font(.system(size: 10)).foregroundStyle(soft).padding(.horizontal, 8)
-            Text(c.text).font(.system(size: 19)).minimumScaleFactor(0.5)
+            Text(c.text).font(.system(size: 19)).minimumScaleFactor(0.5).padding(.horizontal, 8)
+            Text(c.pinyin).font(.system(size: 10)).foregroundStyle(soft)
             Text(c.gloss).font(.system(size: 10.5))
         }
         .lineLimit(1)

@@ -60,7 +60,7 @@ struct KeyboardView: View {
             if let tip {
                 Text((tip.kind == "fix" ? "Nên sửa: " : "") + tip.title).bold()
                     .foregroundStyle(tip.kind == "fix" ? Color.orange : Color.accentColor)
-                Text(tip.example).foregroundStyle(.secondary)
+                Text(tip.example + (tip.pinyin.isEmpty ? "" : " · " + tip.pinyin)).foregroundStyle(.secondary)
             } else if let c = model.shown.candidates.first, !model.shown.preedit.isEmpty {
                 Text(c.hanviet.isEmpty ? c.gloss : "Hán Việt: \(c.hanviet)")
                 Text(model.shown.tips.typing).foregroundStyle(.secondary)
@@ -76,8 +76,8 @@ struct KeyboardView: View {
                 ForEach(Array(model.shown.candidates.enumerated()), id: \.offset) { i, c in
                     Button { model.pick(i) } label: {
                         VStack(spacing: 0) {
-                            Text(c.pinyin).font(.system(size: 11)).foregroundStyle(.secondary)
                             Text(c.text).font(.system(size: 21)).minimumScaleFactor(0.6)
+                            Text(c.pinyin).font(.system(size: 11)).foregroundStyle(.secondary)
                             Text(c.gloss).font(.system(size: 11))
                         }
                         .lineLimit(1).padding(.horizontal, 3)
@@ -111,7 +111,7 @@ struct KeyboardView: View {
     }
 }
 
-/// iOS 26 làm mờ mép trên vùng cuộn, che mất pinyin của hàng đầu.
+/// iOS 26 làm mờ mép trên vùng cuộn, che mất chữ của hàng đầu.
 private struct SharpEdges: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26, *) { content.scrollEdgeEffectHidden() } else { content }

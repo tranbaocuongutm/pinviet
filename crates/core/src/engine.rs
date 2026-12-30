@@ -700,6 +700,32 @@ impl Engine {
     }
 
     /// Chú thích một câu chữ Hán có sẵn (ví dụ bản dịch): pinyin, Hán Việt, nghĩa từng từ.
+    /// Pinyin có dấu của từng chữ, đọc theo từ chứa nó. Dấu câu và chữ lạ để trống.
+    pub fn readings(&self, text: &str) -> Vec<String> {
+        let chars: Vec<char> = text.chars().collect();
+        let mut out = Vec::with_capacity(chars.len());
+        for (word, entry) in self.split(&chars) {
+            let n = word.chars().count();
+            let marked = entry.map(|e| e.pinyin_marked()).unwrap_or_default();
+            let list: Vec<&str> = marked.split(' ').collect();
+            let han = word
+                .chars()
+                .all(|c| c >= '\u{3400}' && !('\u{ff00}'..='\u{ffef}').contains(&c));
+            for i in 0..n {
+                let one = if han && list.len() == n { list[i] } else { "" };
+                out.push(one.to_string());
+            }
+        }
+        out
+    }
+
+    /// Pinyin có dấu của cả câu, bỏ qua phần không phải chữ Hán.
+    pub fn pinyin(&self, text: &str) -> String {
+        let list = self.readings(text);
+        let list: Vec<String> = list.into_iter().filter(|s| !s.is_empty()).collect();
+        list.join(" ")
+    }
+
     pub fn describe(&self, text: &str) -> Candidate {
         let chars: Vec<char> = text.chars().collect();
         let known: Vec<Entry> = self.split(&chars).into_iter().filter_map(|w| w.1).collect();

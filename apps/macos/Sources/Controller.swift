@@ -577,7 +577,8 @@ final class PinVietController: IMKInputController {
         model.note = ""
         model.caption = ""
         model.review = ReviewPage(item: item, index: i, total: review.count,
-                                  wrong: review.filter { $0.fixed != nil }.count, times: times, typed: typedReview)
+                                  wrong: review.filter { $0.fixed != nil }.count, times: times, typed: typedReview,
+                                  pinyin: engine.pinyin(item.fixed ?? item.check.text))
         reviewTurn += 1
         undo = []
         model.onFix = { [weak self] in self?.applyFix(client) }
@@ -681,7 +682,7 @@ final class PinVietController: IMKInputController {
         guard !done.isEmpty else { return closeReview() }
         if all { review.removeAll { $0.fixed != nil } } else { review.remove(at: reviewAt) }
         let left = review.filter { $0.fixed != nil }.count, model = candidatePanel.model
-        let shown = ReviewItem(check: Check(text: "", fixed: "", reason: "", body: "", pinyin: "", gloss: ""), range: first)
+        let shown = ReviewItem(check: Check(text: "", fixed: "", reason: "", body: "", before: "", pinyin: "", gloss: ""), range: first)
         model.review = ReviewPage(item: shown, index: 0, total: review.count, wrong: left, times: 0, done: done)
         model.onUndo = { [weak self] in self?.undoFix(client) }
         candidatePanel.place()

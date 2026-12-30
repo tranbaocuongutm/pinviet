@@ -8,11 +8,11 @@ Gõ pinyin, thấy ngay chữ Hán kèm nghĩa tiếng Việt cạnh con trỏ. 
 
 **[Gõ thử ngay trên web](https://ceestudio.app/vi/pinviet/)**, không cần cài.
 
-<img src="assets/sua-cau.webp" alt="PinViet sửa 我去学校昨天 thành 我昨天去学校, ghi rõ: Đưa 昨天 lên trước 去, kèm nút Hoàn tác" width="100%">
+<img src="assets/go.gif" alt="Gõ woxianghe ra 我想喝, có pinyin và nghĩa bên dưới" width="100%">
 
 ## Có gì hay
 
-- **Hiểu mình đang gõ gì.** Mỗi gợi ý có chữ Hán, pinyin và nghĩa tiếng Việt ngắn.
+- **Hiểu mình đang gõ gì.** Dưới mỗi chữ Hán có pinyin và nghĩa tiếng Việt ngắn.
 - **Gõ cả câu một mạch.** `woaiyuenan` ra 我爱越南, "tôi yêu Việt Nam".
 - **Đoán từ tiếp theo.** Gõ 我想喝 (tôi muốn uống), PinViet gợi ý sẵn trà, nước, cà phê.
 - **Sửa câu và chỉ rõ đã sửa gì.** 我去学校昨天 thành 我昨天去学校: thấy chữ nào đổi chỗ, chữ nào bị thay, kèm lý do. Không ưng thì hoàn tác.
@@ -23,6 +23,39 @@ Gõ pinyin, thấy ngay chữ Hán kèm nghĩa tiếng Việt cạnh con trỏ. 
 - **Riêng tư.** Những gì PinViet học từ bạn chỉ nằm trên máy của bạn.
 
 Trên Mac có đủ mọi thứ ở trên. Windows và Android có gõ, xem nghĩa và đoán từ.
+
+## Xem thử
+
+**Gõ tiếng Việt, ra tiếng Trung.** Đổi giọng thân mật, lịch sự bằng phím mũi tên. Có trên máy Mac, macOS 26 trở lên.
+
+<img src="assets/dich.gif" alt="Gõ bạn có công ty ở hồng kông, PinViet dịch ra tiếng Trung và đổi văn phong" width="100%">
+
+**Sửa câu, thấy rõ chữ nào đã đổi.** Có trên máy Mac.
+
+<table>
+<tr><th width="50%">Thêm chữ</th><th>Bớt chữ</th></tr>
+<tr><td><img src="assets/them.gif" alt="Thêm 本 vào 我想买三书" width="100%"></td><td><img src="assets/bot.gif" alt="Bỏ 是 khỏi 我是很高兴" width="100%"></td></tr>
+<tr><td>我想买三书 → 我想买三<b>本</b>书<br><sub>wǒ xiǎng mǎi sān běn shū</sub></td><td>我<del>是</del>很高兴 → 我很高兴<br><sub>wǒ hěn gāo xìng</sub></td></tr>
+<tr><th>Đổi vị trí</th><th>Thay từ</th></tr>
+<tr><td><img src="assets/hoan-vi.gif" alt="昨天 bay lên trước 去" width="100%"></td><td><img src="assets/thay-tu.gif" alt="Đổi 不 thành 没" width="100%"></td></tr>
+<tr><td>我去学校<del>昨天</del> → 我<b>昨天</b>去学校<br><sub>wǒ zuó tiān qù xué xiào</sub></td><td>我昨天<del>不</del>去公司 → 我昨天<b>没</b>去公司<br><sub>wǒ zuó tiān méi qù gōng sī</sub></td></tr>
+</table>
+
+**Bôi đen cả đoạn, sửa một lần.** Không ưng thì hoàn tác.
+
+<img src="assets/sua-doan.gif" alt="Bôi đen ba câu, bấm Shift + Enter để sửa hết, rồi hoàn tác" width="100%">
+
+## Phím tắt trên Mac
+
+| Phím | Để làm gì |
+|---|---|
+| **Shift** | Đổi giữa tiếng Trung và tiếng Việt, chạm tiếp để sang Dịch |
+| **Shift phải** | Vào thẳng Dịch, chạm lần nữa để ra |
+| **Dấu cách** | Nhận từ đang chọn |
+| **1 đến 9** | Chọn từ theo số |
+| **Tab** | Sửa câu vừa gõ sai |
+| **Bôi đen rồi Enter** | Sửa câu đang xem, Shift + Enter sửa hết |
+| **Esc** | Đóng khung |
 
 ## Cài đặt
 

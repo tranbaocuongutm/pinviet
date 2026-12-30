@@ -83,15 +83,15 @@ void CandidateWindow::paint(HDC dc, const RECT &all) {
         if (on) FillRect(dc, &b, accent);
         InflateRect(&b, -px(3), 0);
         SetTextColor(dc, on ? RGB(255, 255, 255) : DIM);
-        RECT r = {b.left, b.top + px(2), b.right, b.top + px(17)};
+        RECT r = {b.left, b.top + px(30), b.right, b.top + px(45)};
         DrawTextW(dc, cells_[i].pinyin.c_str(), -1, &r, flags);
         if (i < 9) {
-            RECT n = {b.left, b.top + px(24), b.left + px(12), b.top + px(40)};
+            RECT n = {b.left, b.top + px(8), b.left + px(12), b.top + px(24)};
             DrawTextW(dc, std::to_wstring(i + 1).c_str(), -1, &n, flags);
         }
         SetTextColor(dc, on ? RGB(255, 255, 255) : INK);
         SelectObject(dc, han);
-        r = {b.left, b.top + px(16), b.right, b.top + px(45)};
+        r = {b.left, b.top + px(1), b.right, b.top + px(30)};
         DrawTextW(dc, cells_[i].text.c_str(), -1, &r, flags);
         SelectObject(dc, small_font);
         r = {b.left, b.top + px(44), b.right, b.bottom - px(2)};

@@ -247,6 +247,7 @@ pub unsafe extern "C" fn pv_tip_text(p: &PvEngine, index: usize) -> *mut c_char 
         let fix = if t.fix { "Nên sửa: " } else { "" };
         lines.push(format!("{fix}{}", t.title));
         lines.push(t.example.to_string());
+        lines.push(p.engine.pinyin(t.example));
     }
     give(lines.join("\n"))
 }
@@ -340,6 +341,7 @@ pub unsafe extern "C" fn pv_check(p: &PvEngine, text: *const c_char) -> *mut c_c
                 ("reason", &titles.join("; ")),
                 ("body", &bodies.join(" ")),
                 ("pinyin", &c.pinyin),
+                ("before", &p.engine.pinyin(&r.text)),
                 ("gloss", &c.gloss),
             ],
         );
@@ -368,6 +370,7 @@ pub unsafe extern "C" fn pv_tips(p: &PvEngine, index: usize, limit: usize) -> *m
                 ("title", t.title),
                 ("body", t.body),
                 ("example", t.example),
+                ("pinyin", &p.engine.pinyin(t.example)),
             ],
         );
     });
@@ -418,15 +421,17 @@ pub unsafe extern "C" fn pv_set_options(p: &mut PvEngine, traditional: bool, fuz
     p.engine.options.fuzzy = fuzzy;
 }
 
-/// Câu mới khác câu cũ ở đâu: `{map, over, changes}`. `map`: mỗi chữ (Unicode) của câu mới lấy từ
-/// chữ thứ mấy của câu cũ, -1 là chữ thêm vào, ngăn bằng dấu phẩy. `over`: chữ thêm vào đó thay cho chữ cũ thứ mấy. `changes`: mỗi dòng một việc.
+/// Câu mới khác câu cũ ở đâu: `{map, over, was, now, changes}`. `map`: mỗi chữ (Unicode) của câu mới lấy từ
+/// chữ thứ mấy của câu cũ, -1 là chữ thêm vào, ngăn bằng dấu phẩy. `over`: chữ thêm vào đó thay cho chữ cũ thứ mấy.
+/// `was`, `now`: pinyin của từng chữ ở câu cũ và câu mới. `changes`: mỗi dòng một việc.
 #[no_mangle]
 pub unsafe extern "C" fn pv_changes(
     p: &PvEngine,
     old: *const c_char,
     new: *const c_char,
 ) -> *mut c_char {
-    let c = p.engine.changes(take(old), take(new));
+    let (old, new) = (take(old), take(new));
+    let c = p.engine.changes(old, new);
     let list = |v: &[Option<usize>]| {
         let v: Vec<String> = (v.iter())
             .map(|m| m.map_or("-1".into(), |i| i.to_string()))
@@ -439,6 +444,8 @@ pub unsafe extern "C" fn pv_changes(
         &[
             ("map", &list(&c.map)),
             ("over", &list(&c.over)),
+            ("was", &p.engine.readings(old).join(",")),
+            ("now", &p.engine.readings(new).join(",")),
             ("changes", &c.notes.join("\n")),
         ],
     );

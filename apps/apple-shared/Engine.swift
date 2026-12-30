@@ -9,20 +9,23 @@ struct Candidate: Decodable, Identifiable {
     var id: String { text }
 }
 struct EngineState: Decodable { let preedit: String; let candidates: [Candidate] }
-struct Tip: Decodable { let kind, title, body, example: String }
+struct Tip: Decodable { let kind, title, body, example, pinyin: String }
 struct Tips: Decodable { let typing, structure: String; let tips: [Tip] }
 
 struct Check: Decodable {
-    let text, fixed, reason, body, pinyin, gloss: String
+    /// `before`: pinyin của câu gốc, `pinyin`: của câu đã sửa.
+    let text, fixed, reason, body, before, pinyin, gloss: String
     var wrong: Bool { text != fixed }
 }
 
 /// Câu đã đổi thế nào: chữ nào đi đâu, và từng việc bằng lời.
 struct Change: Decodable {
-    let map, over, changes: String
+    let map, over, was, now, changes: String
     var from: [Int] { map.split(separator: ",").compactMap { Int($0) } }
     /// Chữ mới thay cho chữ cũ thứ mấy, -1 là không thay chữ nào.
     var replaced: [Int] { over.split(separator: ",").compactMap { Int($0) } }
+    /// Pinyin từng chữ của câu cũ và câu mới.
+    var pinyin: (old: [String], new: [String]) { (was.components(separatedBy: ","), now.components(separatedBy: ",")) }
     var notes: [String] { changes.split(separator: "\n").map(String.init) }
 }
 
@@ -90,8 +93,9 @@ final class Engine {
     /// Chấm đoạn văn theo từng câu.
     func check(_ text: String) -> [Check] { decode(pv_check(raw, text)) ?? [] }
     func changes(_ old: String, _ new: String) -> Change {
-        decode(pv_changes(raw, old, new)) ?? Change(map: "", over: "", changes: "")
+        decode(pv_changes(raw, old, new)) ?? Change(map: "", over: "", was: "", now: "", changes: "")
     }
+    func pinyin(_ text: String) -> String { changes(text, text).pinyin.new.filter { !$0.isEmpty }.joined(separator: " ") }
     func setOptions(traditional: Bool, fuzzy: Bool) { pv_set_options(raw, traditional, fuzzy) }
     /// Từ đã gõ nhiều nhất.
     func known(_ limit: Int) -> [Known] { decode(pv_review(raw, limit)) ?? [] }

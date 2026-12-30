@@ -35,7 +35,8 @@ private struct Hop: GeometryEffect {
 }
 
 /// Diễn lại việc sửa. Chữ sai sáng đỏ, rồi: chữ hoán vị bay vòng cung về chỗ mới; chữ bị thay
-/// cuộn lên nhường chỗ cho chữ mới và ở lại phía trên, gạch đỏ; chữ bị bỏ tan đi; chữ thêm nảy vào.
+/// cuộn lên nhường chỗ cho chữ mới và ở lại phía trên, gạch đỏ; chữ bị bỏ tan đi; chữ thêm
+/// được điền vào từng chữ một. Dưới mỗi chữ có pinyin.
 struct FixView: View {
     let old, new: String
     let change: Change
@@ -45,7 +46,9 @@ struct FixView: View {
 
     private struct Glyph: Identifiable {
         let id: Int
-        let text: String
+        let text, pinyin: String
+        /// Thứ tự điền vào, tính bằng giây.
+        var delay = 0.0
         /// Chữ cũ mà chữ này thay chỗ.
         var instead: String?
         var hot = false, fresh = false, moved = false
@@ -56,16 +59,19 @@ struct FixView: View {
     /// Chữ thay thế mang số hiệu của chữ nó thay, nên đứng đúng chỗ đó.
     private var glyphs: [Glyph] {
         let from = change.from, over = change.replaced, kept = stays(from)
-        let a = old.unicodeScalars.map { String($0) }
+        let a = old.unicodeScalars.map { String($0) }, py = change.pinyin
+        let read = { (list: [String], i: Int) in list.indices.contains(i) ? list[i] : "" }
+        var added = 0.0
         if step < 2 {
             return a.enumerated().map { i, c in
-                Glyph(id: i, text: c, hot: step == 1 && !kept.contains(i), moved: from.contains(i) && !kept.contains(i))
+                Glyph(id: i, text: c, pinyin: read(py.old, i), hot: step == 1 && !kept.contains(i), moved: from.contains(i) && !kept.contains(i))
             }
         }
         return new.unicodeScalars.enumerated().map { j, c in
             let i = from.indices.contains(j) ? from[j] : -1, o = over.indices.contains(j) ? over[j] : -1
-            if i >= 0 { return Glyph(id: i, text: String(c), fresh: !kept.contains(i), moved: !kept.contains(i)) }
-            return Glyph(id: o >= 0 ? o : 100_000 + j, text: String(c), instead: a.indices.contains(o) ? a[o] : nil, fresh: true)
+            if i >= 0 { return Glyph(id: i, text: String(c), pinyin: read(py.new, j), fresh: !kept.contains(i), moved: !kept.contains(i)) }
+            if o < 0 { added += 0.22 }
+            return Glyph(id: o >= 0 ? o : 100_000 + j, text: String(c), pinyin: read(py.new, j), delay: added, instead: a.indices.contains(o) ? a[o] : nil, fresh: true)
         }
     }
 
@@ -108,14 +114,12 @@ struct FixView: View {
     }
 
     private func glyph(_ g: Glyph) -> some View {
-        ZStack {
-            // Đổi chữ tại chỗ: chữ cũ cuộn lên, chữ mới cuộn vào từ dưới.
-            Text(g.text).font(.system(size: size, weight: g.hot || g.fresh ? .bold : .medium))
-                .foregroundStyle(g.hot ? Color.red : g.fresh ? Color.green : .primary)
-                .id(g.text)
-                .transition(motion == 0 ? .identity : .asymmetric(
-                    insertion: .offset(y: size * 0.9).combined(with: .opacity), removal: .offset(y: -size * 0.9).combined(with: .opacity)))
+        VStack(spacing: 0) {
+            han(g)
+            Text(g.pinyin.isEmpty ? " " : g.pinyin).font(.system(size: max(10, size * 0.46))).fixedSize()
+                .foregroundStyle(g.hot ? Color.red : g.fresh ? Color.green : .primary.opacity(0.7))
         }
+        .padding(.horizontal, 1.5)
         .background { RoundedRectangle(cornerRadius: 6).fill((g.hot ? Color.red : .green).opacity(g.hot || g.fresh ? 0.16 : 0)) }
         .overlay(alignment: .top) {
             if let o = g.instead {
@@ -127,7 +131,21 @@ struct FixView: View {
         .scaleEffect(g.hot && motion == 2 ? 1.12 : 1)
         .modifier(Hop(progress: g.moved && step >= 2 ? 1 : 0, height: motion == 0 ? 0 : size * (motion == 2 ? 1.1 : 0.6)))
         .zIndex(g.moved || g.fresh ? 1 : 0)
-        .transition(motion == 0 ? .identity : .scale(scale: 0.2).combined(with: .opacity))
+        .transition(motion == 0 ? .identity : .asymmetric(
+            insertion: .scale(scale: 0.2).combined(with: .offset(y: -size)).combined(with: .opacity)
+                .animation(.spring(response: 0.45, dampingFraction: 0.65).delay(g.delay)),
+            removal: .scale(scale: 0.2).combined(with: .offset(y: size * 0.8)).combined(with: .opacity)))
+    }
+
+    private func han(_ g: Glyph) -> some View {
+        ZStack {
+            // Đổi chữ tại chỗ: chữ cũ cuộn lên, chữ mới cuộn vào từ dưới.
+            Text(g.text).font(.system(size: size, weight: g.hot || g.fresh ? .bold : .medium))
+                .foregroundStyle(g.hot ? Color.red : g.fresh ? Color.green : .primary)
+                .id(g.text)
+                .transition(motion == 0 ? .identity : .asymmetric(
+                    insertion: .offset(y: size * 0.9).combined(with: .opacity), removal: .offset(y: -size * 0.9).combined(with: .opacity)))
+        }
     }
 
     private func play() async {
