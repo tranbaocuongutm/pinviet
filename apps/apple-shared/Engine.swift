@@ -17,6 +17,15 @@ struct Check: Decodable {
     var wrong: Bool { text != fixed }
 }
 
+/// Câu đã đổi thế nào: chữ nào đi đâu, và từng việc bằng lời.
+struct Change: Decodable {
+    let map, changes: String
+    var from: [Int] { map.split(separator: ",").compactMap { Int($0) } }
+    var notes: [String] { changes.split(separator: "\n").map(String.init) }
+}
+
+struct Known: Decodable { let text, pinyin, gloss, count: String }
+
 enum Style: Int, CaseIterable {
     case standard, casual, polite, business
     var title: String {
@@ -32,19 +41,21 @@ enum Style: Int, CaseIterable {
 /// Bọc C ABI của lõi Rust. Tạo ở luồng nào cũng được, sau đó chỉ dùng trên luồng chính.
 final class Engine {
     private let raw: OpaquePointer
-    private static let folder: URL = {
+    /// Nơi có dict.txt; app Tuỳ chỉnh đọc nhờ của bộ gõ nằm bên trong nó.
+    static var bundle = Bundle.main
+    static let folder: URL = {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("PinViet")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }()
-    private static let learnedURL = folder.appendingPathComponent("learned.txt")
+    static let learnedURL = folder.appendingPathComponent("learned.txt")
     /// Từ riêng của người dùng, cùng định dạng với data/seed.txt.
-    private static let userURL = folder.appendingPathComponent("tu-rieng.txt")
+    static let userURL = folder.appendingPathComponent("tu-rieng.txt")
 
     init() {
         let user = (try? String(contentsOf: Self.userURL, encoding: .utf8)) ?? ""
-        raw = Bundle.main.path(forResource: "dict", ofType: "txt").flatMap { pv_open($0, user) }
+        raw = Self.bundle.path(forResource: "dict", ofType: "txt").flatMap { pv_open($0, user) }
             ?? pv_new(nil, user)
         if let saved = try? String(contentsOf: Self.learnedURL, encoding: .utf8) {
             pv_import_learned(raw, saved)
@@ -76,12 +87,18 @@ final class Engine {
     func draft(_ vietnamese: String) -> String? { take(pv_draft(raw, vietnamese)) }
     /// Chấm đoạn văn theo từng câu.
     func check(_ text: String) -> [Check] { decode(pv_check(raw, text)) ?? [] }
+    func changes(_ old: String, _ new: String) -> Change {
+        decode(pv_changes(raw, old, new)) ?? Change(map: "", changes: "")
+    }
+    func setOptions(traditional: Bool, fuzzy: Bool) { pv_set_options(raw, traditional, fuzzy) }
+    /// Từ đã gõ nhiều nhất.
+    func known(_ limit: Int) -> [Known] { decode(pv_review(raw, limit)) ?? [] }
     /// Học một câu người dùng đã nhận là đúng.
     func learn(_ text: String) {
         pv_learn(raw, text)
         save()
     }
-    private static let mistakesURL = folder.appendingPathComponent("loi-hay-gap.json")
+    static let mistakesURL = folder.appendingPathComponent("loi-hay-gap.json")
     /// Số lần gặp mỗi loại lỗi, chỉ lưu trên máy.
     private(set) lazy var mistakes: [String: Int] =
         (try? JSONDecoder().decode([String: Int].self, from: Data(contentsOf: Self.mistakesURL))) ?? [:]

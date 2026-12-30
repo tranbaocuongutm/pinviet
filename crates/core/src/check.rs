@@ -13,6 +13,105 @@ pub struct Check {
     pub reasons: Vec<(&'static str, &'static str)>,
 }
 
+/// Câu đã đổi thế nào, để giao diện diễn lại từng bước.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Change {
+    /// Mỗi chữ của câu mới lấy từ chữ thứ mấy của câu cũ; `None` là chữ thêm vào.
+    pub map: Vec<Option<usize>>,
+    /// Từng việc đã làm, ví dụ "Đưa 昨天 lên trước 去".
+    pub notes: Vec<String>,
+}
+
+pub(crate) fn changes(engine: &Engine, old: &str, new: &str) -> Change {
+    let (a, b): (Vec<char>, Vec<char>) = (old.chars().collect(), new.chars().collect());
+    let head = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+    let tail = (a[head..].iter().rev().zip(b[head..].iter().rev()))
+        .take_while(|(x, y)| x == y)
+        .count();
+    let (n, m) = (a.len() - head - tail, b.len() - head - tail);
+    let mut map: Vec<Option<usize>> = (0..b.len())
+        .map(|j| match j {
+            _ if j < head => Some(j),
+            _ if j >= head + m => Some(j + a.len() - b.len()),
+            _ => None,
+        })
+        .collect();
+    // Phần chung dài nhất của đoạn giữa: những chữ đứng yên.
+    let mut best = vec![vec![0u16; m + 1]; n + 1];
+    for i in (0..n).rev() {
+        for j in (0..m).rev() {
+            best[i][j] = if a[head + i] == b[head + j] {
+                best[i + 1][j + 1] + 1
+            } else {
+                best[i + 1][j].max(best[i][j + 1])
+            };
+        }
+    }
+    // Đoạn bị bỏ và đoạn thêm vào: (bắt đầu, dài, số chữ đứng yên phía trước).
+    let (mut gone, mut added): (Vec<[usize; 3]>, Vec<[usize; 3]>) = (vec![], vec![]);
+    let push = |list: &mut Vec<[usize; 3]>, at: usize, kept: usize| match list.last_mut() {
+        Some(l) if l[0] + l[1] == at && l[2] == kept => l[1] += 1,
+        _ => list.push([at, 1, kept]),
+    };
+    let (mut i, mut j, mut kept) = (0, 0, 0);
+    while i < n || j < m {
+        if i < n && j < m && a[head + i] == b[head + j] {
+            map[head + j] = Some(head + i);
+            (i, j, kept) = (i + 1, j + 1, kept + 1);
+        } else if j == m || i < n && best[i + 1][j] > best[i][j + 1] {
+            push(&mut gone, head + i, kept);
+            i += 1;
+        } else {
+            push(&mut added, head + j, kept);
+            j += 1;
+        }
+    }
+    let text = |s: &[char], at: usize, len: usize| s[at..at + len].iter().collect::<String>();
+    // Từ đứng ngay sau vị trí `at` của câu mới, để nói rõ là trước từ nào.
+    let before = |at: usize| {
+        let rest: String = b[at..].iter().take_while(|c| c.is_alphanumeric()).collect();
+        engine.words(&rest).first().map(|w| w.text.clone())
+    };
+    let mut notes = Vec::new();
+    for [from, len, gap] in gone {
+        let run = text(&a, from, len);
+        let hit = added.iter().enumerate().find_map(|(k, &[at, l, _])| {
+            let shift = (0..=l.checked_sub(len)?)
+                .find(|s| b[at + s..at + s + len] == a[from..from + len])?;
+            Some((k, shift))
+        });
+        if let Some((k, shift)) = hit {
+            let [at, l, to_gap] = added.remove(k);
+            for x in 0..len {
+                map[at + shift + x] = Some(from + x);
+            }
+            let rest = [
+                [at, shift, to_gap],
+                [at + shift + len, l - shift - len, to_gap],
+            ];
+            added.extend(rest.into_iter().filter(|r| r[1] > 0));
+            notes.push(match before(at + shift + len) {
+                Some(w) if to_gap <= gap => format!("Đưa {run} lên trước {w}"),
+                Some(w) => format!("Chuyển {run} xuống trước {w}"),
+                None => format!("Chuyển {run} xuống cuối câu"),
+            });
+        } else if let Some(k) = added.iter().position(|x| x[2] == gap) {
+            let [at, l, _] = added.remove(k);
+            notes.push(format!("Đổi {run} thành {}", text(&b, at, l)));
+        } else {
+            notes.push(format!("Bỏ {run}"));
+        }
+    }
+    for [at, len, _] in added {
+        let run = text(&b, at, len);
+        notes.push(match before(at + len) {
+            Some(w) => format!("Thêm {run} trước {w}"),
+            None => format!("Thêm {run}"),
+        });
+    }
+    Change { map, notes }
+}
+
 type Fix = (Vec<Word>, &'static str, &'static str);
 
 /// Tách câu, giữ dấu câu và khoảng trắng để ghép lại đúng nguyên văn.
@@ -92,7 +191,12 @@ fn fix_clause(
 }
 
 type Rule = fn(&[Word]) -> Option<Fix>;
-const RULES: [Rule; 10] = [
+const RULES: [Rule; 15] = [
+    all_order,
+    meet,
+    choice_question,
+    a_bit,
+    again,
     not_have,
     liang,
     measure,
@@ -295,5 +399,84 @@ fn place_last(w: &[Word]) -> Option<Fix> {
         out,
         "Nơi chốn đứng trước động từ",
         "Tiếng Việt: ăn cơm ở nhà. Tiếng Trung: ở nhà ăn cơm.",
+    ))
+}
+
+fn all_order(w: &[Word]) -> Option<Fix> {
+    const MANY: [&str; 6] = ["我们", "你们", "他们", "她们", "咱们", "大家"];
+    let i = w
+        .windows(2)
+        .position(|p| is(&p[0], &["都", "也"]) && is(&p[1], &MANY))?;
+    // 连老师都我们… hay câu dài thì không chắc; chỉ sửa khi đứng đầu câu.
+    (i == 0 && w.len() > 2).then_some(())?;
+    Some((
+        swap(w, 0, 2, &[w[1].clone(), w[0].clone()]),
+        "都, 也 đứng sau chủ ngữ",
+        "Tiếng Việt: đều, cũng. Tiếng Trung: 我们都…, 我们也…",
+    ))
+}
+
+fn meet(w: &[Word]) -> Option<Fix> {
+    const PAIRED: [&str; 4] = ["见面", "结婚", "聊天", "吵架"];
+    let who = w.last().filter(|x| is(x, &PEOPLE))?;
+    // Xét theo chữ, vì 想见面 có thể bị cắt thành 想见 + 面.
+    let head: String = w[..w.len() - 1].iter().map(|x| x.text.as_str()).collect();
+    let verb = PAIRED.iter().find(|v| head.ends_with(**v))?;
+    let head = head.strip_suffix(verb)?;
+    (!head.is_empty() && !head.contains(['跟', '和', '与'])).then_some(())?;
+    let out = [new(head, '?'), new("跟", 'p'), who.clone(), new(verb, 'v')];
+    Some((
+        out.to_vec(),
+        "见面, 结婚 không mang tân ngữ",
+        "Nói \"với ai\" bằng 跟 đặt trước: 跟你见面, 跟他结婚.",
+    ))
+}
+
+fn choice_question(w: &[Word]) -> Option<Fix> {
+    let last = w.len().checked_sub(1)?;
+    let text: String = w.iter().map(|x| x.text.as_str()).collect();
+    const EITHER: [&str; 8] = [
+        "是不是",
+        "有没有",
+        "好不好",
+        "能不能",
+        "会不会",
+        "要不要",
+        "去不去",
+        "对不对",
+    ];
+    (is(&w[last], &["吗"]) && EITHER.iter().any(|e| text.contains(e))).then_some(())?;
+    // 你知道他是不是老师吗 thì đúng.
+    (!w.iter()
+        .any(|x| is(x, &["知道", "记得", "明白", "告诉", "懂"])))
+    .then_some(())?;
+    Some((
+        w[..last].to_vec(),
+        "Câu hỏi 是不是, 有没有 không dùng 吗",
+        "Kiểu hỏi \"có… không\" này đã là câu hỏi rồi.",
+    ))
+}
+
+fn a_bit(w: &[Word]) -> Option<Fix> {
+    let last = w.len().checked_sub(1)?;
+    let i = last.checked_sub(1)?;
+    (is(&w[i], &["一点", "一点儿"]) && w[last].pos == 'a').then_some(())?;
+    (i > 0 && "rntN".contains(w[i - 1].pos)).then_some(())?;
+    Some((
+        swap(w, i, 1, &[new("有点", 'd')]),
+        "\"Hơi\" là 有点, không phải 一点",
+        "有点 đứng trước tính từ: 有点贵. 一点 đứng sau: 贵一点.",
+    ))
+}
+
+fn again(w: &[Word]) -> Option<Fix> {
+    let i = w.iter().position(|x| is(x, &["再"]))?;
+    (i > 0 && w.get(i + 1)?.pos == 'v').then_some(())?;
+    let past = |x: &Word| is(x, &["昨天", "前天", "昨晚", "上周"]);
+    (past(&w[i - 1]) || i > 1 && past(&w[i - 2]) && is(&w[i - 1], &PEOPLE)).then_some(())?;
+    Some((
+        swap(w, i, 1, &[new("又", 'd')]),
+        "Việc đã lặp lại thì dùng 又",
+        "再 cho lần sắp tới, 又 cho lần đã xảy ra.",
     ))
 }

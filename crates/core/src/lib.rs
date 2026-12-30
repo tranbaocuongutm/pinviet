@@ -10,7 +10,7 @@ mod session;
 mod style;
 mod telex;
 
-pub use check::{sentences, Check};
+pub use check::{sentences, Change, Check};
 pub use dict::{Dict, DictError, Entry, SEED};
 pub use engine::{Candidate, Engine, Kind, Options};
 pub use lang::{strip_vietnamese, Tip, Word};

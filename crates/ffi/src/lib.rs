@@ -103,13 +103,47 @@ pub unsafe extern "C" fn pv_new(dict: *const c_char, extra: *const c_char) -> *m
 /// Trả NULL nếu không đọc được tệp hoặc tệp hỏng.
 #[no_mangle]
 pub unsafe extern "C" fn pv_open(path: *const c_char, extra: *const c_char) -> *mut PvEngine {
+    #[cfg(unix)]
+    if let Some(text) = map_file(take(path)) {
+        return build(text, take(extra));
+    }
     match std::fs::read_to_string(take(path)) {
         Ok(text) => build(text, take(extra)),
         Err(_) => std::ptr::null_mut(),
     }
 }
 
-fn build(base: String, extra: &str) -> *mut PvEngine {
+/// Nối thẳng tệp từ điển vào bộ nhớ: hệ máy tự nạp và tự bỏ phần không dùng, nên đỡ tốn
+/// cả bản sao 9 MB. Vùng nối giữ tới hết tiến trình. Tệp phải được thay bằng tệp mới,
+/// không ghi đè tại chỗ, trong lúc bàn phím đang chạy.
+#[cfg(unix)]
+fn map_file(path: &str) -> Option<&'static str> {
+    use std::os::{fd::AsRawFd, raw::c_int};
+    extern "C" {
+        #[cfg_attr(target_env = "gnu", link_name = "mmap64")]
+        fn mmap(
+            at: *mut u8,
+            len: usize,
+            prot: c_int,
+            flags: c_int,
+            fd: c_int,
+            from: i64,
+        ) -> *mut u8;
+    }
+    if usize::BITS < 64 {
+        return None; // máy 32 bit dùng kiểu vị trí khác, đọc tệp như thường
+    }
+    let file = std::fs::File::open(path).ok()?;
+    let len = usize::try_from(file.metadata().ok()?.len()).ok()?;
+    // SAFETY: PROT_READ = 1, MAP_PRIVATE = 2 giống nhau trên macOS, iOS, Linux, Android.
+    let at = unsafe { mmap(std::ptr::null_mut(), len, 1, 2, file.as_raw_fd(), 0) };
+    if len == 0 || at as isize == -1 {
+        return None;
+    }
+    std::str::from_utf8(unsafe { std::slice::from_raw_parts(at, len) }).ok()
+}
+
+fn build(base: impl Into<std::borrow::Cow<'static, str>>, extra: &str) -> *mut PvEngine {
     let Ok(dict) = Dict::with_extra(base, extra) else {
         return std::ptr::null_mut();
     };
@@ -382,6 +416,26 @@ pub unsafe extern "C" fn pv_commit_raw(p: &mut PvEngine) -> *mut c_char {
 pub unsafe extern "C" fn pv_set_options(p: &mut PvEngine, traditional: bool, fuzzy: bool) {
     p.engine.options.traditional = traditional;
     p.engine.options.fuzzy = fuzzy;
+}
+
+/// Câu mới khác câu cũ ở đâu: `{map, changes}`. `map`: mỗi chữ (Unicode) của câu mới lấy từ
+/// chữ thứ mấy của câu cũ, -1 là chữ thêm vào, ngăn bằng dấu phẩy. `changes`: mỗi dòng một việc.
+#[no_mangle]
+pub unsafe extern "C" fn pv_changes(
+    p: &PvEngine,
+    old: *const c_char,
+    new: *const c_char,
+) -> *mut c_char {
+    let c = p.engine.changes(take(old), take(new));
+    let map: Vec<String> = (c.map.iter())
+        .map(|m| m.map_or("-1".into(), |i| i.to_string()))
+        .collect();
+    let mut out = String::new();
+    object(
+        &mut out,
+        &[("map", &map.join(",")), ("changes", &c.notes.join("\n"))],
+    );
+    give(out)
 }
 
 /// JSON mảng từ đã gõ nhiều nhất: `[{text, pinyin, hanviet, gloss, count}]`.

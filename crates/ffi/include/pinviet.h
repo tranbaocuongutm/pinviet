@@ -34,6 +34,7 @@ bool pv_keeps_meaning(const char *source, const char *rewrite);
 char *pv_draft(const PvEngine *, const char *vietnamese);
 void pv_learn(PvEngine *, const char *text);
 char *pv_check(const PvEngine *, const char *text);
+char *pv_changes(const PvEngine *, const char *old_text, const char *new_text);
 char *pv_tips(const PvEngine *, size_t index, size_t limit);
 char *pv_select(PvEngine *, size_t index); // NULL: còn phần chưa chọn
 char *pv_commit_raw(PvEngine *);

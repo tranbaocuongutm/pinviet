@@ -678,6 +678,11 @@ impl Engine {
         crate::check::check(self, sentence)
     }
 
+    /// Câu mới khác câu cũ ở đâu, để giao diện diễn lại từng bước.
+    pub fn changes(&self, old: &str, new: &str) -> crate::Change {
+        crate::check::changes(self, old, new)
+    }
+
     /// Cắt chữ thành từ, luôn lấy từ dài nhất. `None`: không có trong từ điển.
     fn split(&self, chars: &[char]) -> Vec<(String, Option<Entry<'_>>)> {
         let mut out = Vec::new();

@@ -1,28 +1,39 @@
 #!/bin/sh
-# Dựng PinViet.app vào build/. Không tự cài. Có data/dict.txt thì đóng gói kèm.
+# Dựng build/PinViet.app: app mở là dùng, bên trong có sẵn bộ gõ. Không tự cài.
 set -eu
 cd "$(dirname "$0")/.."
 export MACOSX_DEPLOYMENT_TARGET=13.0
-app=build/PinViet.app/Contents
-rm -rf build/PinViet.app; mkdir -p "$app/MacOS" "$app/Resources"
-cp apps/macos/Info.plist "$app/"
-cp apps/macos/Resources/* "$app/Resources/"
-if [ -n "${PINVIET_VERSION:-}" ]; then
-  plutil -replace CFBundleShortVersionString -string "$PINVIET_VERSION" "$app/Info.plist"
-  plutil -replace CFBundleVersion -string "${PINVIET_BUILD:-1}" "$app/Info.plist"
-fi
-if [ -f data/dict.txt ]; then cp data/dict.txt data/NOTICE.md "$app/Resources/"; fi
-# PINVIET_ARCHS="arm64 x86_64" để dựng bản chạy được trên cả hai loại máy Mac.
-set --
-for arch in ${PINVIET_ARCHS:-$(uname -m)}; do
-  [ "$arch" = arm64 ] && rust=aarch64 || rust=x86_64
-  cargo build --release -p pinviet-ffi --target "$rust-apple-darwin"
-  swiftc -O -swift-version 5 -target "$arch-apple-macos13.0" -module-name PinViet \
-    -import-objc-header crates/ffi/include/pinviet.h apps/apple-shared/*.swift apps/macos/Sources/*.swift \
-    "target/$rust-apple-darwin/release/libpinviet.a" -o "build/PinViet-$arch"
-  set -- "$@" "build/PinViet-$arch"
-done
-lipo -create "$@" -output "$app/MacOS/PinViet"
-rm "$@"
-codesign --force --sign - build/PinViet.app
-echo "Đã dựng build/PinViet.app"
+app=build/PinViet.app
+ime=$app/Contents/Resources/BoGo/PinViet.app
+rm -rf "$app"
+[ ! -f data/dict.txt ] || dict="data/dict.txt data/NOTICE.md"
+
+# bundle <chỗ đặt> <thư mục mã nguồn> <Info.plist>
+bundle() {
+  mkdir -p "$1/Contents/MacOS" "$1/Contents/Resources"
+  cp "$3" "$1/Contents/Info.plist"
+  if [ -n "${PINVIET_VERSION:-}" ]; then
+    plutil -replace CFBundleShortVersionString -string "$PINVIET_VERSION" "$1/Contents/Info.plist"
+    plutil -replace CFBundleVersion -string "${PINVIET_BUILD:-1}" "$1/Contents/Info.plist"
+  fi
+  out=$1/Contents/MacOS/PinViet
+  # PINVIET_ARCHS="arm64 x86_64" để dựng bản chạy được trên cả hai loại máy Mac.
+  for arch in ${PINVIET_ARCHS:-$(uname -m)}; do
+    [ "$arch" = arm64 ] && rust=aarch64-apple-darwin || rust=x86_64-apple-darwin
+    cargo build --release -p pinviet-ffi --target "$rust"
+    swiftc -O -swift-version 5 -target "$arch-apple-macos13.0" -module-name PinViet \
+      -import-objc-header crates/ffi/include/pinviet.h apps/apple-shared/*.swift apps/macos/Shared/*.swift \
+      "$2"/*.swift "target/$rust/release/libpinviet.a" -o "$out-$arch"
+  done
+  lipo -create "$out"-* -output "$out"
+  rm "$out"-*
+  strip -x "$out"
+}
+
+bundle "$ime" apps/macos/Sources apps/macos/Info.plist
+cp apps/macos/Resources/* ${dict:-} "$ime/Contents/Resources/"
+codesign --force --sign - "$ime"
+bundle "$app" apps/macos/App apps/macos/App/Info.plist
+cp apps/macos/Resources/PinViet.icns "$app/Contents/Resources/"
+codesign --force --sign - "$app"
+echo "Đã dựng $app"

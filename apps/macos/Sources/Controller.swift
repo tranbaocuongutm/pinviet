@@ -1,11 +1,17 @@
 import AppKit
 import InputMethodKit
 
-private let engine: Engine = {
+private func makeEngine() -> Engine {
     let e = Engine()
-    e.setExtend(true)
+    e.setExtend(Prefs.on(.guess))
+    e.setOptions(traditional: Prefs.on(.traditional), fuzzy: Prefs.on(.fuzzy))
     return e
-}()
+}
+private var engine = makeEngine()
+/// App Tuỳ chỉnh vừa đổi gì đó: nạp lại từ đĩa, kể cả từ riêng và dữ liệu đã học.
+private let watcher = DistributedNotificationCenter.default().addObserver(forName: Prefs.changed, object: nil, queue: .main) { _ in
+    PinVietController.reload()
+}
 private let telex = Telex()
 private let candidatePanel = CandidatePanel()
 private let badge = ModeBadge()
@@ -77,6 +83,11 @@ final class PinVietController: IMKInputController {
     /// Các câu đang chấm trong đoạn bôi đen.
     private var review: [ReviewItem] = []
     private var reviewAt = 0
+    /// Các chỗ vừa sửa, để hoàn tác.
+    private var undo: [(range: NSRange, old: String, new: String)] = []
+    private var typedReview = false
+    /// Tăng mỗi lần khung chấm đổi, để hẹn giờ cũ không đóng nhầm khung mới.
+    private var reviewTurn = 0
     private static var noted = Set<String>()
     private static weak var active: PinVietController?
     private static var mouse: Any?
@@ -84,7 +95,16 @@ final class PinVietController: IMKInputController {
     private var shiftDown: TimeInterval?
     private let none = NSRange(location: NSNotFound, length: NSNotFound)
 
+    static func reload() {
+        active?.commitComposition(active?.client())
+        active?.closeReview()
+        engine = makeEngine()
+        mode = Mode(rawValue: UserDefaults.standard.integer(forKey: "mode")) ?? .pinyin
+        style = Style(rawValue: UserDefaults.standard.integer(forKey: "style")) ?? .standard
+    }
+
     override func activateServer(_ sender: Any!) {
+        _ = watcher
         engine.clear()
         telex.clear()
         shiftDown = nil
@@ -130,6 +150,8 @@ final class PinVietController: IMKInputController {
 
     override func menu() -> NSMenu! {
         let menu = NSMenu()
+        menu.addItem(withTitle: "Tuỳ chỉnh PinViet…", action: #selector(openApp(_:)), keyEquivalent: "")
+        menu.addItem(.separator())
         for m in Mode.allCases {
             let item = NSMenuItem(title: m.title, action: #selector(chooseMode(_:)), keyEquivalent: "")
             item.tag = m.rawValue
@@ -153,6 +175,13 @@ final class PinVietController: IMKInputController {
     /// Hệ thống gửi mục đã chọn trong từ điển thông tin của lệnh.
     private func tag(_ sender: Any?) -> Int? {
         ((sender as? [String: Any])?[kIMKCommandMenuItemName] as? NSMenuItem ?? sender as? NSMenuItem)?.tag
+    }
+    @objc private func openApp(_ sender: Any?) {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Prefs.app) else {
+            NSWorkspace.shared.open(URL(string: "https://ceestudio.app/vi/pinviet/")!)
+            return
+        }
+        NSWorkspace.shared.openApplication(at: url, configuration: .init())
     }
     @objc private func chooseMode(_ sender: Any?) {
         if let m = tag(sender).flatMap(Mode.init) { change(to: m, client()) }
@@ -225,7 +254,7 @@ final class PinVietController: IMKInputController {
         }
         shiftDown = nil
         guard event.type == .keyDown else { return false }
-        if !review.isEmpty, reviewKey(event, sender) { return true }
+        if !review.isEmpty || !undo.isEmpty, reviewKey(event, sender) { return true }
         badge.orderOut(nil)
         let shortcut = !event.modifierFlags.intersection([.command, .control, .option]).isEmpty
         lastTap = 0
@@ -266,6 +295,7 @@ final class PinVietController: IMKInputController {
                 commitComposition(sender)
                 insert(chinesePunctuation[s] ?? s, sender)
                 candidatePanel.orderOut(nil)
+                if ".?!".contains(s) { reviewTyped(sender) }
                 return true
             }
         }
@@ -451,7 +481,7 @@ final class PinVietController: IMKInputController {
 
     /// Ngừng gõ một lúc thì hỏi AI thêm một cách viết. Câu chính không đổi, chỉ thêm lựa chọn.
     private func suggest(_ result: String, _ key: String, _ short: Bool, _ sender: Any!) {
-        guard style != .standard, !short, variants[key] == nil else { return }
+        guard Prefs.on(.ai), style != .standard, !short, variants[key] == nil else { return }
         let source = sentence, chosen = style
         MainActor.assumeIsolated {
             _ = Task { @MainActor [weak self] in
@@ -471,7 +501,7 @@ final class PinVietController: IMKInputController {
     private func selectionMayChange() {
         // Ứng dụng cần một nhịp để cập nhật vùng chọn.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
-            guard let self, Self.active === self else { return }
+            guard let self, Self.active === self, Prefs.on(.reviewSelection) else { return }
             reviewSelection(client())
         }
     }
@@ -490,10 +520,34 @@ final class PinVietController: IMKInputController {
             return c.pinyin.isEmpty ? nil : ReviewItem(check: c, range: NSRange(location: at, length: c.text.utf16.count))
         }
         guard !review.isEmpty else { return closeReview() }
+        typedReview = false
+        noteMistakes()
+        showReview(review.firstIndex { $0.fixed != nil } ?? 0, client)
+    }
+
+    private func noteMistakes() {
         for c in review.map(\.check) where c.wrong && Self.noted.insert(c.text).inserted {
             c.reason.components(separatedBy: "; ").forEach(engine.noteMistake)
         }
-        showReview(review.firstIndex { $0.fixed != nil } ?? 0, client)
+    }
+
+    /// Vừa gõ xong một câu: chấm đúng câu đó, chỉ hiện khung khi có lỗi chắc chắn.
+    private func reviewTyped(_ sender: Any!) {
+        guard Prefs.on(.reviewTyped), let client = sender as? IMKTextInput else { return }
+        // Chờ ứng dụng nhận xong chữ vừa chèn.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+            guard let self, !engine.isComposing, review.isEmpty, mode == .pinyin else { return }
+            let caret = client.selectedRange()
+            guard caret.location != NSNotFound, caret.location > 1, caret.length == 0 else { return }
+            let from = max(0, caret.location - 120)
+            guard let text = client.attributedSubstring(from: NSRange(location: from, length: caret.location - from))?.string,
+                  text.utf16.count == caret.location - from, let c = engine.check(text).last, c.wrong else { return }
+            let n = c.text.utf16.count
+            review = [ReviewItem(check: c, range: NSRange(location: caret.location - n, length: n))]
+            typedReview = true
+            noteMistakes()
+            showReview(0, client)
+        }
     }
 
     private func showReview(_ i: Int, _ client: IMKTextInput) {
@@ -505,8 +559,11 @@ final class PinVietController: IMKInputController {
         model.note = ""
         model.caption = ""
         model.review = ReviewPage(item: item, index: i, total: review.count,
-                                  wrong: review.filter { $0.fixed != nil }.count, times: times)
+                                  wrong: review.filter { $0.fixed != nil }.count, times: times, typed: typedReview)
+        reviewTurn += 1
+        undo = []
         model.onFix = { [weak self] in self?.applyFix(client) }
+        model.onFixAll = { [weak self] in self?.applyFix(client, all: true) }
         model.onTurn = { [weak self] in self?.turn($0, client) }
         var place = NSRect.zero
         var actual = NSRange()
@@ -514,7 +571,7 @@ final class PinVietController: IMKInputController {
         if place == .zero { place = caretRect(client) }
         guard place != .zero else { return closeReview() }
         candidatePanel.show(near: place)
-        guard item.fixed == nil, !item.asked else { return }
+        guard Prefs.on(.ai), item.fixed == nil, !item.asked else { return }
         review[i].asked = true
         let text = item.check.text.trimmingCharacters(in: .whitespacesAndNewlines)
         MainActor.assumeIsolated {
@@ -532,50 +589,113 @@ final class PinVietController: IMKInputController {
     }
 
     private func closeReview() {
-        guard !review.isEmpty else { return }
+        guard !review.isEmpty || !undo.isEmpty else { return }
+        reviewTurn += 1
+        learnFixed()
         review = []
         candidatePanel.model.review = nil
         candidatePanel.orderOut(nil)
     }
 
     private func reviewKey(_ event: NSEvent, _ sender: Any!) -> Bool {
-        let plain = event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty
-        if plain, let client = sender as? IMKTextInput {
-            switch event.keyCode {
-            case 53: closeReview(); return true
-            case 36 where review[reviewAt].fixed != nil, 76 where review[reviewAt].fixed != nil:
-                applyFix(client)
-                return true
-            case 123 where review.count > 1: turn(-1, client); return true
-            case 124 where review.count > 1: turn(1, client); return true
-            default: break
+        let held = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        if let client = sender as? IMKTextInput, held.isEmpty || held == .shift {
+            let enter = event.keyCode == 36 || event.keyCode == 76
+            if !undo.isEmpty {
+                // Đang xem kết quả: Enter sang câu kế, phím khác thì đóng khung và gõ tiếp như thường.
+                if event.keyCode == 53 { closeReview(); return true }
+                if enter, held.isEmpty, nextWrong() != nil { advance(client); return true }
+            } else if review.indices.contains(reviewAt) {
+                let fixable = review[reviewAt].fixed != nil
+                switch event.keyCode {
+                case 53 where held.isEmpty: closeReview(); return true
+                case 48 where held.isEmpty && fixable: applyFix(client); return true
+                case _ where enter && fixable && !typedReview:
+                    applyFix(client, all: held == .shift)
+                    return true
+                case 123 where held.isEmpty && review.count > 1: turn(-1, client); return true
+                case 124 where held.isEmpty && review.count > 1: turn(1, client); return true
+                default: break
+                }
             }
         }
         closeReview()
         return false
     }
 
-    /// Thay đúng câu đang xem, rồi sang câu cần sửa kế tiếp.
-    private func applyFix(_ client: IMKTextInput) {
-        let i = reviewAt
-        guard review.indices.contains(i), let fixed = review[i].fixed else { return }
-        let old = review[i]
-        // Văn bản đã đổi từ lúc chấm thì không thay bừa.
-        guard client.attributedSubstring(from: old.range)?.string == old.check.text else { return closeReview() }
-        client.insertText(fixed, replacementRange: old.range)
-        engine.learn(fixed)
-        let shift = fixed.utf16.count - old.range.length
-        for j in review.indices where j > i { review[j].range.location += shift }
-        review.remove(at: i)
-        guard let next = review.indices.first(where: { $0 >= i && review[$0].fixed != nil }) ?? review.firstIndex(where: { $0.fixed != nil })
-        else { return closeReview() }
+    /// Câu còn cần sửa, tính từ chỗ đang đứng rồi vòng lại đầu.
+    private func nextWrong() -> Int? {
+        review.indices.first { $0 >= reviewAt && review[$0].fixed != nil } ?? review.firstIndex { $0.fixed != nil }
+    }
+
+    private func advance(_ client: IMKTextInput) {
+        guard let next = nextWrong() else { return closeReview() }
+        learnFixed()
         showReview(next, client)
+    }
+
+    /// Chỉ học câu đã sửa khi người dùng không hoàn tác.
+    private func learnFixed() {
+        undo.forEach { engine.learn($0.new) }
+        undo = []
+    }
+
+    /// Thay câu đang xem (hoặc mọi câu sai), rồi cho thấy đã đổi những gì.
+    private func applyFix(_ client: IMKTextInput, all: Bool = false) {
+        if !undo.isEmpty { return advance(client) }
+        guard review.indices.contains(reviewAt) else { return }
+        let first = review[reviewAt].range
+        var done: [Fixed] = []
+        for i in all ? Array(review.indices) : [reviewAt] {
+            guard let fixed = review[i].fixed else { continue }
+            let item = review[i]
+            // Văn bản đã đổi từ lúc chấm thì không thay bừa.
+            guard client.attributedSubstring(from: item.range)?.string == item.check.text else { break }
+            client.insertText(fixed, replacementRange: item.range)
+            let n = fixed.utf16.count
+            undo.append((NSRange(location: item.range.location, length: n), item.check.text, fixed))
+            for j in review.indices where j > i { review[j].range.location += n - item.range.length }
+            let old = item.check.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            let new = fixed.trimmingCharacters(in: .whitespacesAndNewlines)
+            done.append(Fixed(old: old, new: new, change: engine.changes(old, new),
+                              reason: item.check.wrong ? item.check.body : "AI gợi ý, bạn nên xem lại."))
+        }
+        guard !done.isEmpty else { return closeReview() }
+        if all { review.removeAll { $0.fixed != nil } } else { review.remove(at: reviewAt) }
+        let left = review.filter { $0.fixed != nil }.count, model = candidatePanel.model
+        let shown = ReviewItem(check: Check(text: "", fixed: "", reason: "", body: "", pinyin: "", gloss: ""), range: first)
+        model.review = ReviewPage(item: shown, index: 0, total: review.count, wrong: left, times: 0, done: done)
+        model.onUndo = { [weak self] in self?.undoFix(client) }
+        candidatePanel.place()
+        DispatchQueue.main.async { candidatePanel.place() }
+        // Đủ lâu để đọc, rồi tự sang câu kế hoặc tự đóng.
+        reviewTurn += 1
+        let turn = reviewTurn
+        DispatchQueue.main.asyncAfter(deadline: .now() + (left > 0 ? 3.5 : 6)) { [weak self] in
+            if let self, reviewTurn == turn, !undo.isEmpty { advance(client) }
+        }
+    }
+
+    private func undoFix(_ client: IMKTextInput) {
+        // Từ cuối lên đầu để vị trí các câu trước không xê dịch.
+        for u in undo.reversed() where client.attributedSubstring(from: u.range)?.string == u.new {
+            client.insertText(u.old, replacementRange: u.range)
+        }
+        undo = []
+        review = []
+        reviewTurn += 1
+        candidatePanel.model.review = nil
+        candidatePanel.orderOut(nil)
     }
 
     private func start(_ event: NSEvent, _ sender: Any!) -> Bool {
         candidatePanel.orderOut(nil)
         guard let s = event.characters, let c = s.unicodeScalars.first else { return false }
-        if let mark = chinesePunctuation[s] { insert(mark, sender); return true }
+        if let mark = chinesePunctuation[s] {
+            insert(mark, sender)
+            if ".?!".contains(s) { reviewTyped(sender) }
+            return true
+        }
         // Chữ hoa đi thẳng, để gõ tên riêng Latin.
         guard ("a"..."z").contains(c) else { return false }
         readContext(sender)

@@ -1,0 +1,25 @@
+# Có người tặng sao thì vẽ lại biểu đồ. Kết quả nằm ở nhánh `sao`, không lẫn vào mã nguồn.
+name: Biểu đồ sao
+on:
+  watch: { types: [started] }
+  schedule: [{ cron: '17 20 * * *' }]
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: sao, cancel-in-progress: true }
+jobs:
+  ve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          set -o pipefail
+          mkdir out
+          gh api --paginate -H 'Accept: application/vnd.github.star+json' "repos/$GITHUB_REPOSITORY/stargazers?per_page=100" --jq '.[].starred_at' > moc.txt
+          python3 .github/ve-sao.py out < moc.txt
+          cd out
+          git init -q -b sao
+          git add .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'Biểu đồ sao'
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY" sao

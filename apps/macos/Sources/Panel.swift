@@ -22,6 +22,8 @@ final class PanelModel: ObservableObject {
     @Published var review: ReviewPage?
     var onStyle: (Style) -> Void = { _ in }
     var onFix: () -> Void = {}
+    var onFixAll: () -> Void = {}
+    var onUndo: () -> Void = {}
     var onTurn: (Int) -> Void = { _ in }
     /// false: một dòng gợi ý; true: ma trận đầy đủ.
     @Published var expanded = false
@@ -34,7 +36,13 @@ final class PanelModel: ObservableObject {
 struct ReviewPage {
     let item: ReviewItem
     let index, total, wrong, times: Int
+    /// Khác nil khi vừa sửa xong: các câu đã sửa, để diễn lại và cho hoàn tác.
+    var done: [Fixed]?
+    /// Chấm lúc đang gõ: Tab để sửa, vì Enter còn dùng để gửi tin.
+    var typed = false
 }
+
+struct Fixed { let old, new: String; let change: Change; let reason: String }
 
 /// Tô đậm phần khác nhau giữa hai câu.
 private func marked(_ text: String, against other: String, _ color: Color, strike: Bool) -> Text {
@@ -47,7 +55,23 @@ private func marked(_ text: String, against other: String, _ color: Color, strik
     }
 }
 
+/// Phóng to cả khung, kể cả chỗ nó chiếm.
+private struct Scaled: Layout {
+    let by: CGFloat
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let s = subviews[0].sizeThatFits(.unspecified)
+        return CGSize(width: s.width * by, height: s.height * by)
+    }
+    func placeSubviews(in b: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews[0].place(at: b.origin, proposal: .unspecified)
+    }
+}
+
 extension View {
+    @ViewBuilder fileprivate func scaled(_ by: CGFloat) -> some View {
+        if by == 1 { self } else { Scaled(by: by) { scaleEffect(by, anchor: .topLeading) } }
+    }
+
     /// Liquid Glass từ macOS 26, máy cũ hơn dùng nền mờ của hệ thống.
     @ViewBuilder func glass(_ radius: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
@@ -83,7 +107,7 @@ struct PanelView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let page = model.review {
-                review(page)
+                if let done = page.done { fixed(done, page) } else { review(page) }
             } else if !model.note.isEmpty {
                 Text(model.note).font(.system(size: 12)).fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 7).padding(.vertical, 3)
@@ -108,6 +132,7 @@ struct PanelView: View {
         .padding(8)
         .frame(width: pageWidth + 16)
         .glass(20)
+        .scaled(CGFloat(Prefs.number(.size)) / 100)
     }
 
     private func styles(_ chosen: Style) -> some View {
@@ -161,8 +186,52 @@ struct PanelView: View {
                 Text(c.body + (p.times > 1 ? " Bạn đã gặp lỗi này \(p.times) lần." : "")).font(.system(size: 12))
             }
             if fixed != nil {
-                Text("Enter để sửa câu này" + (p.total > 1 ? " · ← → xem câu khác" : "") + " · Esc đóng")
-                    .font(.system(size: 10.5)).foregroundStyle(soft)
+                HStack(spacing: 6) {
+                    pill("Sửa câu này", p.typed ? "Tab" : "Enter", main: true) { model.onFix() }
+                    if p.wrong > 1 { pill("Sửa hết \(p.wrong) câu", "⇧ Enter", main: false) { model.onFixAll() } }
+                    Spacer(minLength: 0)
+                    Text((p.total > 1 ? "← → câu khác · " : "") + "Esc đóng").font(.system(size: 10.5)).foregroundStyle(soft)
+                }
+                .padding(.top, 2)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 7).padding(.vertical, 2)
+    }
+
+    private func pill(_ title: String, _ key: String, main: Bool, _ act: @escaping () -> Void) -> some View {
+        Button(action: act) {
+            HStack(spacing: 5) {
+                Text(title).font(.system(size: 12, weight: .semibold))
+                if !key.isEmpty { Text(key).font(.system(size: 10)).opacity(0.75) }
+            }
+            .foregroundStyle(main ? .white : .primary)
+            .padding(.horizontal, 11).padding(.vertical, 5)
+            .background { Capsule().fill(main ? AnyShapeStyle(Color.accentColor.gradient) : AnyShapeStyle(.primary.opacity(0.1))) }
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// Vừa sửa xong: diễn lại chữ nào đi đâu, rồi ghi từng việc và lý do.
+    private func fixed(_ list: [Fixed], _ p: ReviewPage) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: "checkmark.seal.fill").foregroundStyle(.green)
+                Text(list.count > 1 ? "Đã sửa \(list.count) câu" : "Đã sửa")
+                Spacer(minLength: 0)
+                if p.wrong > 0 { Text("Còn \(p.wrong) câu").foregroundStyle(.primary.opacity(0.7)) }
+            }
+            .font(.system(size: 12, weight: .bold))
+            ForEach(Array(list.prefix(4).enumerated()), id: \.offset) { _, f in
+                FixView(old: f.old, new: f.new, change: f.change, size: list.count > 1 ? 17 : 21)
+                if !f.reason.isEmpty { Text(f.reason).font(.system(size: 12)).foregroundStyle(.primary.opacity(0.75)) }
+            }
+            if list.count > 4 { Text("và \(list.count - 4) câu nữa").font(.system(size: 11)) }
+            HStack(spacing: 6) {
+                if p.wrong > 0 { pill("Câu kế", "Enter", main: true) { model.onFix() } }
+                pill("Hoàn tác", "", main: false) { model.onUndo() }
             }
         }
         .fixedSize(horizontal: false, vertical: true)
