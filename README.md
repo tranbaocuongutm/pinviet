@@ -1,10 +1,10 @@
-<a href="https://ceestudio.app"><img src="assets/banner.svg" alt="PinViet: gõ tiếng Trung, hiểu bằng tiếng Việt. Dự án của ceestudio.app" width="100%"></a>
+<a href="https://ceestudio.app/vi/pinviet/"><img src="assets/banner.svg" alt="PinViet: gõ tiếng Trung, hiểu bằng tiếng Việt. Dự án của ceestudio.app" width="100%"></a>
 
 # PinViet
 
 [![Dựng và phát hành](https://github.com/tranbaocuongutm/pinviet/actions/workflows/build.yml/badge.svg)](https://github.com/tranbaocuongutm/pinviet/actions/workflows/build.yml) [![Bản mới nhất](https://img.shields.io/github/v/release/tranbaocuongutm/pinviet?label=b%E1%BA%A3n%20m%E1%BB%9Bi)](https://github.com/tranbaocuongutm/pinviet/releases/latest) [![MIT](https://img.shields.io/badge/m%C3%A3%20ngu%E1%BB%93n-MIT-12936A)](LICENSE)
 
-**[Tải về](https://github.com/tranbaocuongutm/pinviet/releases/latest)** · [Cài đặt](#cài-đặt) · [Báo câu gõ sai](https://github.com/tranbaocuongutm/pinviet/issues/new/choose) · [Đóng góp](CONTRIBUTING.md) · [ceestudio.app](https://ceestudio.app)
+**[Tải về](https://github.com/tranbaocuongutm/pinviet/releases/latest)** · [Cài đặt](#cài-đặt) · [Báo câu gõ sai](https://github.com/tranbaocuongutm/pinviet/issues/new/choose) · [Đóng góp](CONTRIBUTING.md) · [ceestudio.app/pinviet](https://ceestudio.app/vi/pinviet/)
 
 *PinViet is an open-source pinyin input method for Vietnamese speakers: type Chinese, see short Vietnamese meanings, grammar hints and predictions at the caret. Rust core, native keyboards for macOS, Windows, Android and iOS.*
 
@@ -122,4 +122,4 @@ Mã nguồn và dữ liệu soạn tay: MIT. `data/dict.txt` theo CC BY-SA 4.0, 
 
 ---
 
-PinViet là một dự án của [**ceestudio.app**](https://ceestudio.app), làm cùng cộng đồng.
+PinViet là một dự án của [**ceestudio.app/pinviet**](https://ceestudio.app/vi/pinviet/), làm cùng cộng đồng.

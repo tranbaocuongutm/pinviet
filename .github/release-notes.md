@@ -6,4 +6,4 @@
 
 iPhone chưa có bản cài sẵn, vì Apple yêu cầu ký bằng tài khoản nhà phát triển.
 
-Mã nguồn theo MIT, từ điển kèm theo dùng dữ liệu CVDICT và CC-CEDICT theo CC BY-SA 4.0. Một dự án của [ceestudio.app](https://ceestudio.app).
+Mã nguồn theo MIT, từ điển kèm theo dùng dữ liệu CVDICT và CC-CEDICT theo CC BY-SA 4.0. Một dự án của [ceestudio.app](https://ceestudio.app/vi/pinviet/).

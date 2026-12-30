@@ -165,6 +165,6 @@ jobs:
         with: { path: out, pattern: '{macos,android,windows}', merge-multiple: true }
       - name: Tạo bản phát hành
         run: |
-          (cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          (cd out && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
           gh release create "$TAG" out/* --target "$GITHUB_SHA" --title "PinViet $TAG" \
             --notes-file .github/release-notes.md --generate-notes

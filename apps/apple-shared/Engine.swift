@@ -8,7 +8,7 @@ struct Candidate: Decodable, Identifiable {
     let text, pinyin, hanviet, gloss, kind: String
     var id: String { text }
 }
-struct State: Decodable { let preedit: String; let candidates: [Candidate] }
+struct EngineState: Decodable { let preedit: String; let candidates: [Candidate] }
 struct Tip: Decodable { let kind, title, body, example: String }
 struct Tips: Decodable { let typing, structure: String; let tips: [Tip] }
 
@@ -66,7 +66,7 @@ final class Engine {
     func backspace() -> Bool { pv_backspace(raw) }
     func clear() { pv_clear(raw) }
     func setContext(_ s: String) { pv_set_context(raw, s) }
-    func state(limit: Int) -> State { decode(pv_state(raw, limit)) ?? State(preedit: "", candidates: []) }
+    func state(limit: Int) -> EngineState { decode(pv_state(raw, limit)) ?? EngineState(preedit: "", candidates: []) }
     /// Chú thích câu dịch, kèm các từ tra được từ `query`.
     func annotate(_ chinese: String, variant: String? = nil, query: String?, limit: Int) -> [Candidate] {
         decode(pv_annotate(raw, chinese, variant, query, limit)) ?? []

@@ -70,8 +70,8 @@ BANNER = svg(1280, 400, f'''<title>PinViet: bộ gõ tiếng Trung mã nguồn m
 {text(198, 146, 72, "PinViet", weight=700)}
 {text(68, 222, 28, "Gõ tiếng Trung, hiểu bằng tiếng Việt", weight=600)}
 {text(68, 260, 20, "Bộ gõ mã nguồn mở cho macOS, Windows, Android, iPhone", "#CFE9DF")}
-<a href="https://ceestudio.app"><rect x="68" y="300" width="252" height="44" rx="22" fill="{GOLD}"/>
-{text(194, 329, 19, "Dự án của ceestudio.app", "#06382D", 700, "middle")}</a>
+<a href="https://ceestudio.app/vi/pinviet/"><rect x="68" y="300" width="252" height="44" rx="22" fill="{GOLD}"/>
+{text(194, 329, 19, "ceestudio.app/pinviet", "#06382D", 700, "middle")}</a>
 <rect x="662" y="100" width="540" height="164" rx="28" fill="#fff"/>
 {"".join(panel)}
 {text(686, 246, 17, "我 đại từ + 想 trợ động từ + 喝 động từ", "#18201C", 700)}
