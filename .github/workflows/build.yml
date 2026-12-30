@@ -29,7 +29,9 @@ jobs:
         run: scripts/build-dict.sh
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo clippy -p pinviet-ffi --features speech --all-targets -- -D warnings
       - run: cargo test --workspace
+      - run: cargo test -p pinviet-ffi --features speech
       - name: Tính số phiên bản
         id: version
         # Số cuối tự tăng. Muốn lên 0.2 thì đổi version trong Cargo.toml.
@@ -39,7 +41,7 @@ jobs:
           version=$base.$(( ${last:+${last##*.}} + ${last:+1} + 0 ))
           release=false
           if [ "$GITHUB_REF" = refs/heads/main ] && [ "$GITHUB_EVENT_NAME" != pull_request ]; then
-            if [ -z "$last" ] || ! git diff --quiet "$last" HEAD -- crates apps data scripts Cargo.toml Cargo.lock; then release=true; fi
+            if [ -z "$last" ] || ! git diff --quiet "$last" HEAD -- crates apps data scripts third_party .cargo Cargo.toml Cargo.lock; then release=true; fi
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "release=$release" >> "$GITHUB_OUTPUT"

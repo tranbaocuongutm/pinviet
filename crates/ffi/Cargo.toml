@@ -11,3 +11,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [dependencies]
 pinviet-core = { path = "../core" }
+tinyasr = { path = "../../third_party/tinyasr", optional = true }
+
+[features]
+# Nghe giọng nói. Chỉ bật cho nơi có nút micro: iPhone và Android.
+speech = ["dep:tinyasr"]

@@ -18,4 +18,9 @@ name = "pinviet-ffi"
 version = "0.1.0"
 dependencies = [
  "pinviet-core",
+ "tinyasr",
 ]
+
+[[package]]
+name = "tinyasr"
+version = "0.1.0"

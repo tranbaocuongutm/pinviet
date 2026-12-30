@@ -63,6 +63,15 @@ char *pv_telex_text(const PvTelex *);
 char *pv_telex_raw(const PvTelex *);
 char *pv_telex_commit(PvTelex *);
 
+// Nghe giọng nói, cần dựng với `--features speech`. Mở lúc bấm micro, nói xong thì free ngay
+// để trả bộ nhớ. Mỗi PvEar chỉ dùng trên một luồng tại một thời điểm.
+typedef struct PvEar PvEar;
+PvEar *pv_ear_open(const char *model, const char *vad, const char *lang); // NULL: thiếu tệp hoặc tệp hỏng
+bool pv_ear_push(PvEar *, const float *pcm, size_t n); // 16 kHz, một kênh; true: chữ vừa đổi
+char *pv_ear_text(const PvEar *);
+char *pv_ear_finish(PvEar *); // chốt cả câu
+void pv_ear_free(PvEar *);
+
 #ifdef __cplusplus
 }
 #endif

@@ -10,7 +10,8 @@ if [ "${1:-}" = device ]; then
 else
   rust=aarch64-apple-ios-sim sdk=iphonesimulator sign=YES
 fi
-cargo build --release -p pinviet-ffi --target $rust
+scripts/get-speech.sh
+cargo build --release -p pinviet-ffi --features speech --target $rust
 (cd apps/ios && xcodegen generate -q)
 xcodebuild -quiet -project apps/ios/PinViet.xcodeproj -scheme PinViet -sdk $sdk -configuration Release \
   -derivedDataPath build/ios ARCHS=arm64 CODE_SIGNING_ALLOWED=$sign CODE_SIGN_IDENTITY=- \

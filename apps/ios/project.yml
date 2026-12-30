@@ -22,6 +22,11 @@ targets:
       - ../macos/Shared
       - {path: PrivacyInfo.xcprivacy, buildPhase: resources}
       - {path: ../../data/ghi-cong.txt, buildPhase: resources}
+      - {path: ../../data/speech/vi.tzf, buildPhase: resources}
+      - {path: ../../data/speech/zh.tzf, buildPhase: resources}
+      - {path: ../../data/speech/vad.onnx, buildPhase: resources}
+      - {path: ../../data/giay-phep-nghe.txt, buildPhase: resources}
+      - {path: ../../data/LICENSE-tinyasr.txt, buildPhase: resources}
     dependencies: [{target: Keyboard}]
     settings:
       base: {PRODUCT_BUNDLE_IDENTIFIER: org.pinviet.ios, ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon}
@@ -37,8 +42,7 @@ targets:
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
         LSApplicationCategoryType: public.app-category.education
-        NSMicrophoneUsageDescription: PinViet nghe câu bạn nói ở trang Nói để chuyển thành chữ và dịch sang tiếng Trung.
-        NSSpeechRecognitionUsageDescription: PinViet chuyển câu bạn nói thành chữ. Nếu iPhone chưa nhận dạng được tiếng đó ngay trên máy, âm thanh được gửi tới Apple để nhận dạng.
+        NSMicrophoneUsageDescription: PinViet nghe câu bạn nói ở trang Nói để chuyển thành chữ và dịch sang tiếng Trung. Âm thanh được xử lý ngay trên máy, không gửi đi đâu.
   Keyboard:
     type: app-extension
     platform: iOS

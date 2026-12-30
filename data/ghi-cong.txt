@@ -6,6 +6,8 @@ Nguồn dữ liệu|CVDICT|Phong Phan, CC BY-SA 4.0. Dữ liệu nền, PinViet 
 Nguồn dữ liệu|CC-CEDICT|Paul Andrew Denisowski và cộng đồng MDBG. Từ điển gốc, CC BY-SA 4.0|https://www.mdbg.net/chinese/dictionary?page=cc-cedict
 Nguồn dữ liệu|Bộ từ riêng|PinViet tự soạn, đè lên mục trùng của từ điển nền|https://github.com/tranbaocuongutm/pinviet/blob/main/crates/core/data/seed.txt
 Nguồn dữ liệu|jieba|Sun Junyi. Tần suất và từ loại, MIT|https://github.com/fxsjy/jieba
+Nghe giọng nói|TinyASR|Telegram và Dmytro Karaush. Nghe tiếng Việt, tiếng Trung ngay trên máy, Apache 2.0|https://github.com/dkaraush/tinyasr
+Nghe giọng nói|Silero VAD|Silero Team. Nhận ra lúc có người nói, MIT|https://github.com/snakers4/silero-vad
 Cùng làm|Tặng một sao|Giúp người học khác tìm thấy PinViet|https://github.com/tranbaocuongutm/pinviet
 Cùng làm|Báo lỗi, góp từ|Không cần biết lập trình|https://github.com/tranbaocuongutm/pinviet/issues/new/choose
 Cùng làm|Trang PinViet|Gõ thử ngay trên web|https://ceestudio.app/vi/pinviet/

@@ -6,6 +6,6 @@
 
 iPhone chưa có bản cài sẵn, vì Apple yêu cầu ký bằng tài khoản nhà phát triển.
 
-Mã nguồn theo MIT, từ điển kèm theo dùng dữ liệu CVDICT và CC-CEDICT theo CC BY-SA 4.0. Một dự án của [ceestudio.app](https://ceestudio.app/vi/pinviet/).
+Mã nguồn theo MIT, từ điển kèm theo dùng dữ liệu CVDICT và CC-CEDICT theo CC BY-SA 4.0. Phần nghe giọng nói dùng TinyASR theo Apache 2.0. Một dự án của [ceestudio.app](https://ceestudio.app/vi/pinviet/).
 
 Thấy hữu ích thì tặng PinViet một sao ở đầu trang. Gặp câu gõ sai thì [báo giúp tại đây](https://github.com/tranbaocuongutm/pinviet/issues/new/choose).

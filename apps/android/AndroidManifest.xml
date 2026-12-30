@@ -2,8 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.pinviet.ime"
     android:versionCode="1" android:versionName="0.1.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>
-    <!-- Để tìm bộ nhập giọng nói đang có trên máy. -->
-    <queries><intent><action android:name="android.view.InputMethod"/></intent></queries>
+    <!-- Chỉ dùng khi bấm nút micro. App không xin quyền vào mạng nên âm thanh không thể rời máy. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <application android:label="PinViet" android:icon="@mipmap/ic_launcher" android:allowBackup="false"
         android:theme="@android:style/Theme.DeviceDefault.DayNight">
         <service android:name=".PinVietService" android:exported="true"

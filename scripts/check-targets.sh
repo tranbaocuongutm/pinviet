@@ -4,5 +4,5 @@ set -eu
 cd "$(dirname "$0")/.."
 for t in aarch64-apple-ios aarch64-apple-ios-sim aarch64-apple-darwin x86_64-apple-darwin \
          x86_64-pc-windows-msvc aarch64-linux-android armv7-linux-androideabi x86_64-linux-android; do
-  cargo check -q -p pinviet-ffi --target "$t" && echo "ok  $t"
+  cargo check -q -p pinviet-ffi --features speech --target "$t" && echo "ok  $t"
 done

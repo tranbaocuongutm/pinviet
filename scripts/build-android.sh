@@ -16,13 +16,14 @@ P
   # PINVIET_ABIS="arm64-v8a" để chỉ dựng một loại máy khi đang phát triển.
   case " ${PINVIET_ABIS:-$abi} " in *" $abi "*) ;; *) continue ;; esac
   # Chỉ dựng thư viện tĩnh nên Rust không cần trình liên kết của NDK.
-  cargo rustc -q --release -p pinviet-ffi --target "$rust" --crate-type staticlib
+  cargo rustc -q --release -p pinviet-ffi --features speech --target "$rust" --crate-type staticlib
   mkdir -p "$OUT/apk/lib/$abi"
   "$BIN/${clang}26-clang" -shared -O2 -Icrates/ffi/include apps/android/jni/pinviet_jni.c \
     "target/$rust/release/libpinviet.a" -Wl,-z,max-page-size=16384 -Wl,--gc-sections -Wl,-s -Wl,--no-undefined -lm -ldl \
     -o "$OUT/apk/lib/$abi/libpinviet_jni.so"
 done
-cp data/ghi-cong.txt assets/tieng/*.wav "$OUT/apk/assets/"
+scripts/get-speech.sh
+cp data/speech/vi.tzf data/speech/zh.tzf data/speech/vad.onnx data/giay-phep-nghe.txt data/LICENSE-tinyasr.txt data/ghi-cong.txt assets/tieng/*.wav "$OUT/apk/assets/"
 if [ -f data/dict.txt ]; then cp data/dict.txt data/NOTICE.md "$OUT/apk/assets/"; fi
 
 "$BT/aapt2" compile --dir apps/android/res -o "$OUT/res.zip"

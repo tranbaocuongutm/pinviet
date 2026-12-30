@@ -20,11 +20,27 @@ final class Translator {
     private var known: [String: String] = [:]
     private var missing = false
     private var loaded = false
+    private var rest: Task<Void, Never>?
 
     func reset() {
         source = ""
         result = ""
         waiting = nil
+        restSoon()
+    }
+
+    /// Một phút không dịch gì thì trả bộ dịch cho máy. Không trả ngay vì lần nạp lại mất vài giây.
+    private func restSoon() {
+        rest?.cancel()
+        guard session != nil else { return }
+        rest = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 60_000_000_000)
+            guard !Task.isCancelled, let self else { return }
+            guard !running else { return restSoon() }
+            session = nil
+            loaded = false
+            known.removeAll()
+        }
     }
 
     /// Lần dịch đầu mất vài giây để máy nạp, nên nạp sẵn khi vừa vào kiểu gõ này.
@@ -95,6 +111,7 @@ final class Translator {
         let s = session as? TranslationSession ?? TranslationSession(
             installedSource: Locale.Language(identifier: "vi"), target: Locale.Language(identifier: "zh-Hans"))
         session = s
+        restSoon()
         return try await s.translate(text).targetText
     }
 }

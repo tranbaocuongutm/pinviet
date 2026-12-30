@@ -7,6 +7,27 @@ use pinviet_core::{Candidate, Dict, Engine, Kind, Session, Telex, SEED};
 use std::ffi::{c_char, CStr, CString};
 use std::fmt::Write;
 
+#[cfg(feature = "speech")]
+mod speech;
+
+#[cfg(unix)]
+mod os {
+    use std::os::raw::c_int;
+    extern "C" {
+        #[cfg_attr(target_env = "gnu", link_name = "mmap64")]
+        pub fn mmap(
+            at: *mut u8,
+            len: usize,
+            prot: c_int,
+            flags: c_int,
+            fd: c_int,
+            from: i64,
+        ) -> *mut u8;
+        #[cfg(all(feature = "speech", target_pointer_width = "64"))]
+        pub fn munmap(at: *mut u8, len: usize) -> c_int;
+    }
+}
+
 pub struct PvEngine {
     engine: Engine,
     session: Session,
@@ -118,25 +139,14 @@ pub unsafe extern "C" fn pv_open(path: *const c_char, extra: *const c_char) -> *
 /// không ghi đè tại chỗ, trong lúc bàn phím đang chạy.
 #[cfg(unix)]
 fn map_file(path: &str) -> Option<&'static str> {
-    use std::os::{fd::AsRawFd, raw::c_int};
-    extern "C" {
-        #[cfg_attr(target_env = "gnu", link_name = "mmap64")]
-        fn mmap(
-            at: *mut u8,
-            len: usize,
-            prot: c_int,
-            flags: c_int,
-            fd: c_int,
-            from: i64,
-        ) -> *mut u8;
-    }
+    use std::os::fd::AsRawFd;
     if usize::BITS < 64 {
         return None; // máy 32 bit dùng kiểu vị trí khác, đọc tệp như thường
     }
     let file = std::fs::File::open(path).ok()?;
     let len = usize::try_from(file.metadata().ok()?.len()).ok()?;
     // SAFETY: PROT_READ = 1, MAP_PRIVATE = 2 giống nhau trên macOS, iOS, Linux, Android.
-    let at = unsafe { mmap(std::ptr::null_mut(), len, 1, 2, file.as_raw_fd(), 0) };
+    let at = unsafe { os::mmap(std::ptr::null_mut(), len, 1, 2, file.as_raw_fd(), 0) };
     if len == 0 || at as isize == -1 {
         return None;
     }

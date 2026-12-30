@@ -1,6 +1,5 @@
 import AppIntents
 import AVFoundation
-import Speech
 import SwiftUI
 
 /// Dịch Việt sang Trung: dùng bộ dịch của iPhone, không có thì ghép nháp từ từ điển.
@@ -27,7 +26,48 @@ enum Voice {
     }
 }
 
-/// Nghe micro và chuyển thành chữ. Máy hỗ trợ thì nhận dạng ngay trên máy.
+/// Mô hình nghe TinyASR. Chỉ nằm trong RAM từ lúc bấm micro tới lúc nói xong.
+/// Mọi việc chạy trên `line` theo thứ tự, nên lời nói lúc còn đang nạp vẫn được giữ lại.
+final class Ear: @unchecked Sendable {
+    private let line = DispatchQueue(label: "pinviet.ear", qos: .userInitiated)
+    private var raw: OpaquePointer?
+    private let heard: @Sendable (String) -> Void
+
+    init(_ language: String, heard: @escaping @Sendable (String) -> Void, failed: @escaping @Sendable () -> Void) {
+        self.heard = heard
+        line.async { [self] in
+            let file = { (n: String, e: String) in Bundle.main.path(forResource: n, ofType: e) ?? "" }
+            raw = pv_ear_open(file(language, "tzf"), file("vad", "onnx"), language)
+            if raw == nil { failed() }
+        }
+    }
+    deinit { pv_ear_free(raw) }
+
+    private static func take(_ p: UnsafeMutablePointer<CChar>?) -> String {
+        guard let p else { return "" }
+        defer { pv_string_free(p) }
+        return String(cString: p)
+    }
+
+    func push(_ pcm: [Float]) {
+        line.async { [self] in
+            if let raw, pv_ear_push(raw, pcm, pcm.count) { heard(Self.take(pv_ear_text(raw))) }
+        }
+    }
+
+    func finish() async -> String {
+        await withCheckedContinuation { done in
+            line.async { [self] in
+                let text = raw.map { Self.take(pv_ear_finish($0)) } ?? ""
+                pv_ear_free(raw)
+                raw = nil
+                done.resume(returning: text)
+            }
+        }
+    }
+}
+
+/// Mở micro và chuyển lời nói thành chữ, hoàn toàn trên máy.
 @MainActor
 final class Listener: ObservableObject {
     @Published var text = ""
@@ -37,65 +77,71 @@ final class Listener: ObservableObject {
     @Published var level: CGFloat = 0
     var onEnd: () -> Void = {}
 
-    private let audio = AVAudioEngine()
-    private var request: SFSpeechAudioBufferRecognitionRequest?
-    private var task: SFSpeechRecognitionTask?
+    private var audio: AVAudioEngine?
+    private var ear: Ear?
     private var quiet: Task<Void, Never>?
+    private var round = 0
 
     func start(_ language: String) async {
+        guard !on else { return }
         problem = ""
         text = ""
-        guard await withCheckedContinuation({ c in SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0 == .authorized) } }),
-              await withCheckedContinuation({ c in AVAudioSession.sharedInstance().requestRecordPermission { c.resume(returning: $0) } }) else {
-            return problem = "PinViet cần quyền Micro và Nhận dạng giọng nói. Bật trong Cài đặt."
+        guard await withCheckedContinuation({ c in AVAudioSession.sharedInstance().requestRecordPermission { c.resume(returning: $0) } }) else {
+            return problem = "PinViet cần quyền Micro. Bật trong Cài đặt."
         }
-        guard let r = SFSpeechRecognizer(locale: Locale(identifier: language)), r.isAvailable else {
-            return problem = "iPhone chưa nhận dạng được tiếng này lúc này. Thử lại khi có mạng."
+        let audio = AVAudioEngine()
+        let ear = Ear(language) { [weak self] heard in
+            Task { @MainActor in
+                guard let self, self.on, heard != self.text else { return }
+                self.text = heard
+                self.waitForSilence()
+            }
+        } failed: { [weak self] in
+            Task { @MainActor in
+                self?.stop()
+                self?.problem = "Không mở được phần nghe. Thử đóng bớt app khác."
+            }
         }
-        let q = SFSpeechAudioBufferRecognitionRequest()
-        q.requiresOnDeviceRecognition = r.supportsOnDeviceRecognition
-        q.addsPunctuation = true
         do {
             let s = AVAudioSession.sharedInstance()
             try s.setCategory(.record, mode: .measurement, options: .duckOthers)
             try s.setActive(true, options: .notifyOthersOnDeactivation)
             let input = audio.inputNode, format = input.outputFormat(forBus: 0)
-            guard format.sampleRate > 0 else { return problem = "Không tìm thấy micro." }
-            input.removeTap(onBus: 0)
-            input.installTap(onBus: 0, bufferSize: 1024, format: format, block: Self.tap(q) { [weak self] v in
-                Task { @MainActor in self?.level = v }
-            })
+            guard format.sampleRate > 0, let tap = Self.tap(ear, format, { [weak self] v in Task { @MainActor in self?.level = v } }) else {
+                return problem = "Không tìm thấy micro."
+            }
+            input.installTap(onBus: 0, bufferSize: 4096, format: format, block: tap)
             audio.prepare()
             try audio.start()
         } catch {
             return problem = "Không mở được micro."
         }
-        request = q
-        on = true
-        task = r.recognitionTask(with: q) { [weak self] result, error in
-            let heard = result?.bestTranscription.formattedString, last = result?.isFinal == true || error != nil
-            Task { @MainActor in
-                guard let self, self.on else { return }
-                if let heard, heard != self.text { self.text = heard; self.waitForSilence() }
-                if last { self.stop() }
-            }
-        }
+        (self.audio, self.ear, on) = (audio, ear, true)
         waitForSilence(6)
     }
 
-    /// Chạy trên luồng âm thanh nên tách khỏi luồng chính.
-    private nonisolated static func tap(_ q: SFSpeechAudioBufferRecognitionRequest, _ level: @escaping @Sendable (CGFloat) -> Void) -> AVAudioNodeTapBlock {
-        { buffer, _ in
-            q.append(buffer)
-            guard let d = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return }
-            var sum: Float = 0
-            for i in 0..<Int(buffer.frameLength) { sum += d[i] * d[i] }
-            level(CGFloat(min(1, (sum / Float(buffer.frameLength)).squareRoot() * 9)))
+    /// Đổi âm thanh của micro về 16 kHz một kênh cho mô hình. Chạy trên luồng âm thanh.
+    private nonisolated static func tap(_ ear: Ear, _ format: AVAudioFormat, _ level: @escaping @Sendable (CGFloat) -> Void) -> AVAudioNodeTapBlock? {
+        guard let want = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16000, channels: 1, interleaved: false),
+              let change = AVAudioConverter(from: format, to: want) else { return nil }
+        return { buffer, _ in
+            let room = AVAudioFrameCount(Double(buffer.frameLength) * 16000 / format.sampleRate) + 32
+            guard let out = AVAudioPCMBuffer(pcmFormat: want, frameCapacity: room) else { return }
+            var given = false
+            change.convert(to: out, error: nil) { _, status in
+                status.pointee = given ? .noDataNow : .haveData
+                defer { given = true }
+                return given ? nil : buffer
+            }
+            guard let d = out.floatChannelData?[0], out.frameLength > 0 else { return }
+            let pcm = Array(UnsafeBufferPointer(start: d, count: Int(out.frameLength)))
+            ear.push(pcm)
+            level(CGFloat(min(1, (pcm.reduce(0) { $0 + $1 * $1 } / Float(pcm.count)).squareRoot() * 9)))
         }
     }
 
     /// Ngừng nói một lúc là tự dừng, khỏi phải bấm lần nữa.
-    private func waitForSilence(_ seconds: Double = 1.8) {
+    private func waitForSilence(_ seconds: Double = 2) {
         quiet?.cancel()
         quiet = Task { [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9))
@@ -103,17 +149,24 @@ final class Listener: ObservableObject {
         }
     }
 
-    func stop() {
-        guard on else { return }
+    /// `drop`: bỏ luôn câu đang nói, dùng khi đổi tiếng hoặc rời trang.
+    func stop(drop: Bool = false) {
+        let mine = round
+        if drop { round += 1 }
+        guard on, let ear else { return }
         on = false
         level = 0
         quiet?.cancel()
-        audio.stop()
-        audio.inputNode.removeTap(onBus: 0)
-        request?.endAudio()
-        task?.cancel()
+        audio?.stop()
+        audio?.inputNode.removeTap(onBus: 0)
+        (audio, self.ear) = (nil, nil)
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        if text.isEmpty { problem = "Chưa nghe được gì. Chạm micro và nói lại." } else { onEnd() }
+        Task {
+            let last = await ear.finish()
+            guard !on, mine == round else { return } // đã bỏ, hoặc đã nghe lượt mới
+            if !last.isEmpty { text = last }
+            if !text.isEmpty { onEnd() } else if problem.isEmpty { problem = "Chưa nghe được gì. Chạm micro và nói lại." }
+        }
     }
 }
 
@@ -167,9 +220,9 @@ struct SpeakView: View {
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Nói")
             .onAppear { ear.onEnd = { text = ear.text; work() } }
-            .onDisappear { ear.stop() }
+            .onDisappear { ear.stop(drop: true) }
             .onChange(of: ear.text) { if !$0.isEmpty { text = $0 } }
-            .onChange(of: chinese) { _ in ear.stop(); text = ""; out = "" }
+            .onChange(of: chinese) { _ in ear.stop(drop: true); text = ""; out = "" }
             .onChange(of: style) { _ in work() }
         }
     }
@@ -177,7 +230,7 @@ struct SpeakView: View {
     private var mic: some View {
         Button {
             typing = false
-            if ear.on { ear.stop() } else { Task { await ear.start(chinese ? "zh-CN" : "vi-VN") } }
+            if ear.on { ear.stop() } else { out = ""; Task { await ear.start(chinese ? "zh" : "vi") } }
         } label: {
             Image(systemName: ear.on ? "stop.fill" : "mic.fill").font(.system(size: 34, weight: .semibold)).foregroundStyle(.white)
                 .frame(width: 88, height: 88)
@@ -208,7 +261,7 @@ struct SpeakView: View {
                 Button { UIPasteboard.general.string = out } label: { Label("Chép", systemImage: "doc.on.doc").frame(maxWidth: .infinity) }
                 ShareLink(item: out) { Label("Gửi", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity) }
             }
-            .buttonStyle(.bordered).controlSize(.large).lineLimit(1)
+            .buttonStyle(.bordered).font(.callout).lineLimit(1).minimumScaleFactor(0.7)
         }
         .transition(.move(edge: .bottom).combined(with: .opacity))
     }

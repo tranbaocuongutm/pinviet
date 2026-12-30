@@ -1,0 +1,3 @@
+# Bộ nghe giọng nói dùng lệnh NEON. NDK bật sẵn NEON cho armv7, Rust thì chưa.
+[target.armv7-linux-androideabi]
+rustflags = ["-C", "target-feature=+neon"]

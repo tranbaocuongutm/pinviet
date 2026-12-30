@@ -2,7 +2,7 @@ package org.pinviet.ime;
 
 final class Native {
     static { System.loadLibrary("pinviet_jni"); }
-    static native long create(byte[] dict, byte[] extra);
+    static native long create(byte[] dictPath, byte[] extra);
     static native void destroy(long p);
     static native boolean input(long p, int ch);
     static native boolean backspace(long p);
@@ -25,5 +25,10 @@ final class Native {
     static native boolean telexBackspace(long p);
     static native void telexClear(long p);
     static native byte[] telexText(long p);
+    static native long earOpen(byte[] model, byte[] vad, byte[] lang);
+    static native boolean earPush(long p, short[] pcm, int n);
+    static native byte[] earText(long p);
+    static native byte[] earFinish(long p);
+    static native void earFree(long p);
     private Native() {}
 }

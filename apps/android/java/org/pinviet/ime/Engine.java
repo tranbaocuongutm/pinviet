@@ -1,12 +1,13 @@
 package org.pinviet.ime;
 
 import android.content.Context;
-import java.io.ByteArrayOutputStream;
+import android.content.pm.PackageManager;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,20 +45,38 @@ final class Engine {
     private final long p, telex = Native.telexNew();
 
     Engine(Context c) {
-        byte[] dict = null;
-        try (InputStream in = c.getAssets().open("dict.txt")) {
-            // readAllBytes chỉ có từ Android 13.
-            ByteArrayOutputStream all = new ByteArrayOutputStream(in.available());
-            byte[] part = new byte[1 << 16];
-            for (int n; (n = in.read(part)) > 0; ) all.write(part, 0, n);
-            dict = all.toByteArray();
+        String dict = null;
+        try {
+            dict = unpack(c, "dict.txt");
         } catch (IOException e) {
             // Không đóng gói từ điển lớn thì dùng bộ từ có sẵn trong lõi.
         }
         byte[] mine = read(new File(c.getFilesDir(), "tu-rieng.txt"));
-        long made = Native.create(dict, mine);
+        long made = Native.create(dict == null ? null : bytes(dict), mine);
         p = made != 0 ? made : Native.create(null, mine);
         Native.openMemory(p, bytes(c.getFilesDir().getPath()));
+    }
+
+    /**
+     * Chép một tệp trong gói cài ra bộ nhớ máy ở lần dùng đầu, để lõi đọc thẳng từ đó thay vì
+     * giữ cả bản trong RAM. App vừa cập nhật thì chép lại.
+     */
+    static synchronized String unpack(Context c, String name) throws IOException {
+        File to = new File(c.getNoBackupFilesDir(), name), part = new File(to.getPath() + ".new");
+        long updated;
+        try {
+            updated = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).lastUpdateTime;
+        } catch (PackageManager.NameNotFoundException e) {
+            throw new IOException(e);
+        }
+        if (to.lastModified() > updated) return to.getPath();
+        try (InputStream in = c.getAssets().open(name)) {
+            Files.copy(in, part.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            if (!part.renameTo(to)) throw new IOException(name);
+        } finally {
+            part.delete();
+        }
+        return to.getPath();
     }
 
     private static byte[] read(File f) {

@@ -1,9 +1,11 @@
 package org.pinviet.ime;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.net.Uri;
@@ -29,6 +31,8 @@ import java.nio.charset.StandardCharsets;
 
 /** Bật bàn phím, gõ thử, tuỳ chỉnh và ghi công. */
 public final class SetupActivity extends Activity {
+    /** Bàn phím mở màn này để hỏi quyền micro. */
+    static final String MIC = "mic";
     private SharedPreferences prefs;
     private CandidateView look; // mượn bảng màu của bàn phím
     private LinearLayout page, card;
@@ -96,6 +100,27 @@ public final class SetupActivity extends Activity {
         scroll.setBackgroundColor(look.back);
         scroll.addView(page);
         setContentView(scroll);
+        askMic(getIntent());
+    }
+
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        askMic(i);
+    }
+
+    private void askMic(Intent i) {
+        if (!i.getBooleanExtra(MIC, false)) return;
+        i.removeExtra(MIC);
+        requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, 1);
+    }
+
+    /** Cho phép rồi thì về lại chỗ đang gõ. Đã từ chối hẳn thì máy không hỏi nữa, phải mở trang quyền. */
+    @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        if (results.length == 0) return;
+        if (results[0] == PackageManager.PERMISSION_GRANTED) moveTaskToBack(true);
+        else if (!shouldShowRequestPermissionRationale(names[0])) {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)));
+        }
     }
 
     /** Từ Cài đặt hay hộp chọn bàn phím quay lại thì đánh dấu bước đã xong. */

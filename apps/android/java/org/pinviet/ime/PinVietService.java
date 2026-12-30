@@ -1,7 +1,9 @@
 package org.pinviet.ime;
 
+import android.Manifest;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Matrix;
@@ -21,9 +23,7 @@ import android.view.WindowInsets;
 import android.view.inputmethod.CursorAnchorInfo;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
-import android.view.inputmethod.InputMethodInfo;
 import android.view.inputmethod.InputMethodManager;
-import android.view.inputmethod.InputMethodSubtype;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -54,7 +54,10 @@ public final class PinVietService extends InputMethodService {
     private PopupWindow popup;
     /** Tiếng phím tự tạo: êm và phím cơ. */
     private SoundPool sounds;
-    private final int[] clicks = new int[2];
+    private int click, loadedSound;
+    /** Khác null khi đang nghe. */
+    private Ear ear;
+    private ImageView mic;
     private final Handler timer = new Handler(Looper.getMainLooper());
     /** 0 chữ cái, 1 số, 2 ký hiệu. */
     private int page;
@@ -76,15 +79,6 @@ public final class PinVietService extends InputMethodService {
         super.onCreate();
         prefs = Prefs.of(this);
         viet = Prefs.on(prefs, Prefs.VIET);
-        sounds = new SoundPool.Builder().setMaxStreams(4).build();
-        String[] files = {"em.wav", "co.wav"};
-        for (int i = 0; i < 2; i++) {
-            try (var f = getAssets().openFd(files[i])) {
-                clicks[i] = sounds.load(f, 1);
-            } catch (IOException e) {
-                // Thiếu tiếng thì bàn phím vẫn gõ bình thường.
-            }
-        }
         // Nạp ở luồng phụ để bàn phím hiện ra ngay.
         new Thread(() -> {
             Engine loaded = new Engine(this);
@@ -104,7 +98,8 @@ public final class PinVietService extends InputMethodService {
         destroyed = true;
         hidePopup();
         timer.removeCallbacksAndMessages(null);
-        sounds.release();
+        if (ear != null) ear.drop();
+        if (sounds != null) sounds.release();
         if (engine != null) engine.close();
         super.onDestroy();
     }
@@ -161,6 +156,7 @@ public final class PinVietService extends InputMethodService {
     @Override public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
         early.setLength(0);
+        loadSound();
         if (engine != null) { engine.clear(); applyPrefs(); }
         done = null;
         shift = 0;
@@ -169,6 +165,22 @@ public final class PinVietService extends InputMethodService {
         caret = null;
         trackCaret();
         refresh();
+    }
+
+    /** Chỉ nạp đúng tiếng phím đang chọn; tắt hay dùng tiếng hệ thống thì không nạp gì. */
+    private void loadSound() {
+        int kind = Prefs.number(prefs, Prefs.SOUND);
+        if (kind == loadedSound) return;
+        loadedSound = kind;
+        if (sounds != null) sounds.release();
+        sounds = null;
+        if (kind < 2) return;
+        try (var f = getAssets().openFd(kind == 2 ? "em.wav" : "co.wav")) {
+            sounds = new SoundPool.Builder().setMaxStreams(4).build();
+            click = sounds.load(f, 1);
+        } catch (IOException e) {
+            // Thiếu tiếng thì bàn phím vẫn gõ bình thường.
+        }
     }
 
     private void applyPrefs() {
@@ -190,6 +202,7 @@ public final class PinVietService extends InputMethodService {
     }
 
     @Override public void onFinishInputView(boolean finishing) {
+        hush();
         if (engine != null) engine.clear();
         hidePopup();
         super.onFinishInputView(finishing);
@@ -250,6 +263,7 @@ public final class PinVietService extends InputMethodService {
     }
 
     private void type(char ch) {
+        hush();
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         boolean latin = ch < 128 && Character.isLetter(ch);
@@ -289,12 +303,14 @@ public final class PinVietService extends InputMethodService {
     }
 
     private void delete() {
+        hush();
         done = null;
         if (engine == null || !engine.telexBackspace() && !engine.backspace()) sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL);
         refresh();
     }
 
     private void space() {
+        hush();
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         done = null;
@@ -305,6 +321,7 @@ public final class PinVietService extends InputMethodService {
     }
 
     private void enter() {
+        hush();
         boolean chinese = engine != null && engine.isComposing();
         finish();
         if (!chinese && !sendDefaultEditorAction(true)) sendKeyChar('\n');
@@ -359,7 +376,7 @@ public final class PinVietService extends InputMethodService {
 
     private void refresh() {
         InputConnection ic = getCurrentInputConnection();
-        if (ic == null || candidates == null || engine == null) return;
+        if (ic == null || candidates == null || engine == null || ear != null) return;
         boolean composing = composing(), direct = direct();
         if (!composing) {
             CharSequence text = direct ? "" : ic.getTextBeforeCursor(400, 0);
@@ -402,9 +419,11 @@ public final class PinVietService extends InputMethodService {
     private void drawTools(String tip) {
         tools.removeAllViews();
         boolean canDraft = viet && !direct() && !composing() && !vietnamese().trim().isEmpty();
-        if (done == null && fix == null) note = tip;
+        if (ear != null) note = viet ? "Đang nghe tiếng Việt. Bấm micro khi nói xong." : "Đang nghe tiếng Trung. Bấm micro khi nói xong.";
+        else if (done == null && fix == null) note = tip;
         else if (done == null) note = fix.reason;
-        if (done != null) chip("Hoàn tác", () -> { String[] d = done; replace(d[1], d[0], ""); done = null; refresh(); });
+        if (ear != null) canDraft = false;
+        else if (done != null) chip("Hoàn tác", () -> { String[] d = done; replace(d[1], d[0], ""); done = null; refresh(); });
         else if (fix != null) chip("Sửa câu", () -> replace(fix.text, fix.fixed, fix.fixed + "  " + fix.pinyin));
         else if (canDraft) chip("Dịch nháp", () -> {
             String old = vietnamese(), now = engine.draft(old);
@@ -415,8 +434,11 @@ public final class PinVietService extends InputMethodService {
         t.setMaxLines(2);
         t.setPadding(candidates.dp(8), 0, candidates.dp(4), 0);
         tools.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        if (!direct() && voice(null)) icon("Nói", R.drawable.ic_mic, () -> { finish(); voice(() -> {}); });
-        icon("Cài đặt", R.drawable.ic_tune, () -> startActivity(new Intent(this, SetupActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
+        if (!direct() && engine != null) {
+            mic = icon(ear == null ? "Nói" : "Nói xong", R.drawable.ic_mic, this::listen);
+            if (ear != null) mic.setImageTintList(ColorStateList.valueOf(CandidateView.BRAND));
+        }
+        icon("Cài đặt", R.drawable.ic_tune, () -> settings(null));
     }
 
     private void chip(String label, Runnable action) {
@@ -430,7 +452,7 @@ public final class PinVietService extends InputMethodService {
         tools.addView(t, lp);
     }
 
-    private void icon(String name, int image, Runnable action) {
+    private ImageView icon(String name, int image, Runnable action) {
         ImageView v = new ImageView(this);
         v.setImageResource(image);
         v.setImageTintList(ColorStateList.valueOf(candidates.ink));
@@ -438,25 +460,53 @@ public final class PinVietService extends InputMethodService {
         v.setContentDescription(name);
         v.setOnClickListener(x -> action.run());
         tools.addView(v, new LinearLayout.LayoutParams(candidates.dp(46), -1));
+        return v;
     }
 
-    /** Có bộ nhập giọng nói trên máy không; `go` khác null thì chuyển sang nó. Nói xong nó tự trả về PinViet. */
-    @SuppressWarnings("deprecation")
-    private boolean voice(Runnable go) {
-        InputMethodManager m = getSystemService(InputMethodManager.class);
-        String id = null;
-        InputMethodSubtype best = null;
-        for (InputMethodInfo i : m.getEnabledInputMethodList()) {
-            if (i.getPackageName().equals(getPackageName())) continue;
-            for (InputMethodSubtype s : m.getEnabledInputMethodSubtypeList(i, true)) {
-                if (!"voice".equals(s.getMode())) continue;
-                if (best == null || s.getLanguageTag().startsWith(viet ? "vi" : "zh")) { best = s; id = i.getId(); }
-            }
+    // --- Nói thay gõ
+    private void listen() {
+        if (ear != null) { ear.finish(); return; }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            // Bàn phím không tự hỏi quyền được, phải nhờ màn Cài đặt.
+            settings(SetupActivity.MIC);
+            return;
         }
-        if (id == null || go == null) return id != null;
-        if (Build.VERSION.SDK_INT >= 28) switchInputMethod(id, best);
-        else m.setInputMethodAndSubtype(getWindow().getWindow().getAttributes().token, id, best);
-        return true;
+        finish();
+        done = null;
+        ear = new Ear(this, viet ? "vi" : "zh", new Ear.Out() {
+            @Override public void heard(String text, float level) {
+                InputConnection ic = getCurrentInputConnection();
+                if (ic != null) ic.setComposingText(text, 1);
+                ImageView v = mic;
+                if (v != null) v.animate().scaleX(1 + level * 0.5f).scaleY(1 + level * 0.5f).setDuration(90);
+            }
+            @Override public void end(String text, String problem) {
+                ear = null;
+                InputConnection ic = getCurrentInputConnection();
+                if (ic != null) insert(ic, text);
+                refresh();
+                if (text.isEmpty()) drawTools(problem != null ? problem : "Chưa nghe được gì. Bấm micro rồi nói lại.");
+            }
+        });
+        shown = 0;
+        candidates.show(List.of(), "");
+        place();
+        drawTools("");
+    }
+
+    /** Đang nghe mà gõ phím hay đóng bàn phím: giữ chữ đã nghe, thôi nghe. */
+    private void hush() {
+        if (ear == null) return;
+        ear.drop();
+        ear = null;
+        InputConnection ic = getCurrentInputConnection();
+        if (ic != null) ic.finishComposingText();
+        refresh();
+    }
+
+    private void settings(String extra) {
+        Intent go = new Intent(this, SetupActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(extra == null ? go : go.putExtra(extra, true));
     }
 
     /** Đặt ma trận ngay trên con trỏ, hoặc trên hàng phím nếu không biết con trỏ ở đâu. */
@@ -624,7 +674,7 @@ public final class PinVietService extends InputMethodService {
         int kind = Prefs.number(prefs, Prefs.SOUND);
         float volume = Prefs.number(prefs, Prefs.VOLUME) / 100f;
         if (kind == 1) getSystemService(AudioManager.class).playSoundEffect(AudioManager.FX_KEYPRESS_STANDARD, volume);
-        else if (kind > 1) sounds.play(clicks[kind - 2], volume, volume, 1, 0, 1);
+        else if (sounds != null) sounds.play(click, volume, volume, 1, 0, 1);
     }
 
     /** Một phím. Vùng chạm phủ cả khe giữa các phím nên không có điểm chết. */

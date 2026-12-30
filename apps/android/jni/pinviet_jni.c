@@ -28,7 +28,7 @@ static jbyteArray give(JNIEnv *env, char *s) {
 
 JNIEXPORT jlong FN(create)(JNIEnv *env, jclass c, jbyteArray dict, jbyteArray extra) {
     char *d = copy_in(env, dict), *e = copy_in(env, extra);
-    PvEngine *p = pv_new(d, e);
+    PvEngine *p = d ? pv_open(d, e) : pv_new(NULL, e);
     free(d); free(e);
     return (jlong)(intptr_t)p;
 }
@@ -74,3 +74,26 @@ JNIEXPORT jboolean FN(telexInput)(JNIEnv *env, jclass c, jlong p, jint ch) { ret
 JNIEXPORT jboolean FN(telexBackspace)(JNIEnv *env, jclass c, jlong p) { return pv_telex_backspace(TX(p)); }
 JNIEXPORT void FN(telexClear)(JNIEnv *env, jclass c, jlong p) { pv_telex_clear(TX(p)); }
 JNIEXPORT jbyteArray FN(telexText)(JNIEnv *env, jclass c, jlong p) { return give(env, pv_telex_text(TX(p))); }
+
+#define EAR(p) ((PvEar *)(intptr_t)(p))
+JNIEXPORT jlong FN(earOpen)(JNIEnv *env, jclass c, jbyteArray model, jbyteArray vad, jbyteArray lang) {
+    char *m = copy_in(env, model), *v = copy_in(env, vad), *l = copy_in(env, lang);
+    PvEar *p = pv_ear_open(m, v, l);
+    free(m); free(v); free(l);
+    return (jlong)(intptr_t)p;
+}
+JNIEXPORT jboolean FN(earPush)(JNIEnv *env, jclass c, jlong p, jshortArray pcm, jint n) {
+    jshort in[1600];
+    float out[1600];
+    bool changed = false;
+    for (jint at = 0; at < n; at += 1600) {
+        jint k = n - at < 1600 ? n - at : 1600;
+        (*env)->GetShortArrayRegion(env, pcm, at, k, in);
+        for (jint i = 0; i < k; i++) out[i] = in[i] / 32768.0f;
+        changed |= pv_ear_push(EAR(p), out, (size_t)k);
+    }
+    return changed;
+}
+JNIEXPORT jbyteArray FN(earText)(JNIEnv *env, jclass c, jlong p) { return give(env, pv_ear_text(EAR(p))); }
+JNIEXPORT jbyteArray FN(earFinish)(JNIEnv *env, jclass c, jlong p) { return give(env, pv_ear_finish(EAR(p))); }
+JNIEXPORT void FN(earFree)(JNIEnv *env, jclass c, jlong p) { pv_ear_free(EAR(p)); }

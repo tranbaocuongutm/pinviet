@@ -63,7 +63,7 @@ scripts/build-web.sh
 python3 -m http.server 8765 --directory apps/web
 ```
 
-Bản iPhone chạy trên máy thật: `cargo build --release -p pinviet-ffi --target aarch64-apple-ios`, chạy `xcodegen` trong `apps/ios`, mở `PinViet.xcodeproj` và ký bằng tài khoản Apple của bạn.
+Bản iPhone chạy trên máy thật: `scripts/get-speech.sh`, `cargo build --release -p pinviet-ffi --features speech --target aarch64-apple-ios`, chạy `xcodegen` trong `apps/ios`, mở `PinViet.xcodeproj` và ký bằng tài khoản Apple của bạn.
 
 ## Cấu trúc
 
@@ -71,6 +71,7 @@ Bản iPhone chạy trên máy thật: `cargo build --release -p pinviet-ffi --t
   - `data/seed.txt`: từ điển, `data/pairs.txt`: từ hay đi cùng nhau, `data/grammar.txt`: luật và mẹo ngữ pháp
 - `crates/ffi`: C ABI cho Swift, Kotlin, C++, WebAssembly (`include/pinviet.h`)
 - `crates/cli`: gõ thử, nạp từ điển, đo tốc độ
+- `third_party/tinyasr`: bộ nghe giọng nói, chép nguyên, đừng sửa ở đây
 - `apps/macos`: `Sources` là bộ gõ, `App` là app cài đặt và tuỳ chỉnh, `Shared` dùng chung
 - `apps/`: bàn phím của từng hệ, `apps/web` là bản dùng thử
 
@@ -100,6 +101,19 @@ Dùng phần cứng thế nào:
 - Trên đĩa là tệp chữ `rotrix.log` chỉ ghi nối đuôi, mất điện giữa chừng thì hỏng nhiều nhất dòng cuối. Dòng cũ được gộp thành số đếm trong `learned.txt`.
 
 Riêng tư: hai tệp này chỉ nằm trên máy. Ô mật khẩu và ô ẩn danh trên Android không được học. Nút quên trong cài đặt xoá cả hai.
+
+## Nghe giọng nói
+
+`crates/ffi/src/speech.rs` bọc [TinyASR](https://github.com/dkaraush/tinyasr), chỉ có khi dựng với `--features speech` (Android và iPhone). `scripts/get-speech.sh` tải mô hình tiếng Việt và tiếng Trung vào `data/speech/`.
+
+Quy tắc chung cho mọi tính năng nặng: **bấm mới nạp, xong là giải phóng**. Mô hình chỉ nằm trong RAM từ `pv_ear_open` tới `pv_ear_free`. Khối nhớ lớn được xin thẳng từ hệ máy để trả lại được ngay, vì bộ cấp phát có sẵn giữ lại gần 100 MB sau khi nghe xong.
+
+| Đo được | Trước khi nói | Đang nghe | Nói xong |
+|---|---|---|---|
+| Bàn phím Android (máy ảo) | 52 MB | 109 đến 122 MB | 62 MB |
+| App iPhone (máy ảo) | 33 MB | 82 MB | 40 đến 47 MB |
+
+Thử với một tệp WAV 16 kHz: `PV_WAV=cau.wav PV_LANG=vi cargo test --release -p pinviet-ffi --features speech nghe -- --nocapture`.
 
 ## Từ điển
 
