@@ -2,8 +2,9 @@
 Làm ra PinViet|Cee Studio|Nhà phát hành|https://ceestudio.app/vi/
 Làm ra PinViet|Trần Bảo Cường|Tác giả|https://ceestudio.app/vi/about/
 Làm ra PinViet|Cộng đồng PinViet|Báo câu sai, thêm từ, viết mã|https://github.com/tranbaocuongutm/pinviet/graphs/contributors
-Nguồn dữ liệu|CVDICT|Phong Phan. Từ điển Trung - Việt, CC BY-SA 4.0|https://github.com/ph0ngp/CVDICT
+Nguồn dữ liệu|CVDICT|Phong Phan, CC BY-SA 4.0. Dữ liệu nền, PinViet đã chỉnh sửa và phát triển thêm|https://github.com/ph0ngp/CVDICT
 Nguồn dữ liệu|CC-CEDICT|Paul Andrew Denisowski và cộng đồng MDBG. Từ điển gốc, CC BY-SA 4.0|https://www.mdbg.net/chinese/dictionary?page=cc-cedict
+Nguồn dữ liệu|Bộ từ riêng|PinViet tự soạn, đè lên mục trùng của từ điển nền|https://github.com/tranbaocuongutm/pinviet/blob/main/crates/core/data/seed.txt
 Nguồn dữ liệu|jieba|Sun Junyi. Tần suất và từ loại, MIT|https://github.com/fxsjy/jieba
 Cùng làm|Tặng một sao|Giúp người học khác tìm thấy PinViet|https://github.com/tranbaocuongutm/pinviet
 Cùng làm|Báo lỗi, góp từ|Không cần biết lập trình|https://github.com/tranbaocuongutm/pinviet/issues/new/choose

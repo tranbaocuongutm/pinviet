@@ -7,4 +7,4 @@
 - [jieba](https://github.com/fxsjy/jieba), Sun Junyi, MIT: tần suất và từ loại.
 - `crates/core/data/seed.txt` của PinViet, MIT: các từ thông dụng soạn tay, đè lên mục trùng.
 
-Đã thay đổi so với CVDICT: gộp mục trùng, rút gọn nghĩa, bỏ mục không có chữ Hán, thêm âm Hán Việt khi suy ra được từ từng chữ, tính lại tần suất.
+PinViet dùng các nguồn trên làm dữ liệu nền rồi chỉnh sửa và phát triển thêm. Đã thay đổi so với CVDICT: gộp mục trùng, rút gọn nghĩa, bỏ mục không có chữ Hán, thêm âm Hán Việt khi suy ra được từ từng chữ, tính lại tần suất.
