@@ -24,14 +24,7 @@ Gõ pinyin, thấy ngay chữ Hán kèm nghĩa tiếng Việt cạnh con trỏ. 
 
 ## Dùng được trên máy nào
 
-<table>
-<tr>
-<td align="center" width="25%"><img src="assets/mac.svg" alt="" width="44"><br><b>Mac</b><br><sub>Đủ tính năng</sub></td>
-<td align="center" width="25%"><img src="assets/windows.svg" alt="" width="44"><br><b>Windows</b><br><sub>Gõ, xem nghĩa, đang thử</sub></td>
-<td align="center" width="25%"><img src="assets/android.svg" alt="" width="44"><br><b>Android</b><br><sub>Gõ, xem nghĩa</sub></td>
-<td align="center" width="25%"><img src="assets/iphone.svg" alt="" width="44"><br><b>iPhone</b><br><sub>Chưa có bản cài</sub></td>
-</tr>
-</table>
+<img src="assets/may.svg" alt="Mac và Android: có sẵn. Windows: đang kiểm tra. iPhone: chưa có." width="652">
 
 ## Xem thử
 
