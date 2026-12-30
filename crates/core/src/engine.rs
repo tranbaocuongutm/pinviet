@@ -86,6 +86,16 @@ const SHORT: u32 = 4;
 const SLIP: u32 = 1;
 /// Mỗi từ thêm vào câu bị trừ chừng này, nên từ dài thắng chuỗi chữ rời.
 const WORD_PENALTY: i64 = 1300;
+/// Số câu bày thêm khi gõ tắt bằng chữ cái đầu.
+const SHORT_CHOICES: usize = 4;
+/// Từ ít gặp hơn mức này không được đứng trước câu ghép khi gõ tắt.
+const COMMON: u32 = 300;
+/// Gõ tắt thì tin thói quen hơn: hai từ bạn từng viết liền nhau được cộng thêm chừng này.
+const FAMILIAR: i64 = 900;
+/// Hai từ vốn hay đi liền nhau (`pairs.txt`) được cộng thêm chừng này.
+const PAIRED: i64 = 400;
+/// Một chữ cái đoán ra một chữ rời, không quen với chữ đứng trước, thì chưa đáng tin.
+const LONE: i64 = 300;
 
 impl Engine {
     pub fn new(dict: Dict) -> Self {
@@ -220,6 +230,11 @@ impl Engine {
         join + habit
     }
 
+    fn wrote(&self, before: &str, e: &Entry) -> bool {
+        self.learned
+            .contains_key(&format!("{before} {}", e.simplified))
+    }
+
     fn text<'a>(&self, e: &Entry<'a>) -> &'a str {
         if self.options.traditional {
             e.traditional
@@ -305,7 +320,12 @@ impl Engine {
         if let Some((cost, sentences)) = self.sentence(body, prev, &recall, guess) {
             if !has_exact || cost == 0 {
                 // Câu phải đoán chữ tắt thì nhường một từ khớp trọn phần gõ.
-                let word_first = cost > 0 && scored.first().is_some_and(|s| s.2 != Kind::Partial);
+                // Từ hiếm thì không: nhm là 你好吗 chứ không phải tên một căn bệnh.
+                let word_first = cost > 0
+                    && scored.first().is_some_and(|(_, e, kind, _)| {
+                        *kind != Kind::Partial
+                            && (e.freq >= COMMON || self.learned.contains_key(e.simplified))
+                    });
                 if word_first {
                     let (_, e, kind, consumed) = scored.remove(0);
                     out.push(self.to_candidate(&e, kind, consumed));
@@ -356,7 +376,9 @@ impl Engine {
             entry: Entry<'a>,
             word: Word,
         }
-        const BEAM: usize = 6;
+        // Gõ tắt thì mỗi chữ cái ứng với rất nhiều từ, phải giữ nhiều phương án hơn.
+        let short = Segmentation::new(input).cost_from(0).unwrap_or(0) > 0;
+        let (beam, ways) = if short { (16, 3) } else { (6, 1) };
         /// Mỗi đoạn chữ chỉ xét chừng này từ đồng âm hay gặp nhất, cộng các từ đã học.
         const HOMOPHONES: u32 = 16;
         /// Mỗi âm phải đoán thêm ở từ cuối. Nhẹ, vì đoán ra từ có nghĩa vẫn hơn ghép chữ rời.
@@ -365,13 +387,21 @@ impl Engine {
         let mut beams: Vec<Vec<Node>> = (0..=n).map(|_| Vec::new()).collect();
         for i in 0..n {
             beams[i].sort_by_key(|x| std::cmp::Reverse(x.score));
-            beams[i].truncate(BEAM);
+            beams[i].truncate(beam);
             if (i > 0 && beams[i].is_empty()) || input[i..].trim_start_matches('\'').is_empty() {
                 continue;
             }
             let mut tried = vec![0u32; n + 1];
+            // Từ hợp với từ đứng trước thì luôn được xét, dù chữ cái đó còn nhiều từ hay gặp hơn.
+            let expected: HashSet<&str> = beams[i]
+                .iter()
+                .filter(|_| short)
+                .flat_map(|x| self.lang.followers(&x.word.text).iter().copied())
+                .collect();
             for (entry, mut found) in self.matches(&input[i..]) {
                 let learned = self.learned.contains_key(entry.simplified);
+                let expected = expected.contains(entry.simplified);
+                let alone = short && entry.simplified.chars().nth(1).is_none();
                 found.retain(|m| {
                     let slot = &mut tried[i + m.consumed];
                     // Từ cuối câu được phép còn gõ dở: woxianghekafe → 我想喝咖啡.
@@ -380,32 +410,50 @@ impl Engine {
                         return false;
                     }
                     *slot += u32::from(!open);
-                    open || learned || *slot <= HOMOPHONES
+                    open || learned || expected || *slot <= HOMOPHONES
                 });
                 if found.is_empty() {
                     continue;
                 }
-                let context = if i == 0 {
+                let mut from: Vec<_> = if i == 0 {
                     let recalled = recall.get(entry.simplified).copied().unwrap_or(0);
-                    Some((self.context(prev, &entry) + recalled, None))
+                    vec![(self.context(prev, &entry) + recalled, None)]
                 } else {
                     beams[i]
                         .iter()
                         .enumerate()
-                        .map(|(k, x)| (x.score + self.context(Some(&x.word), &entry), Some((i, k))))
-                        .max_by_key(|x| x.0)
+                        .map(|(k, x)| {
+                            let before = &x.word.text;
+                            let known = if !short {
+                                0
+                            } else if learned && self.wrote(before, &entry) {
+                                FAMILIAR
+                            } else if expected
+                                && self.lang.followers(before).contains(&entry.simplified)
+                            {
+                                PAIRED
+                            } else if alone {
+                                -LONE
+                            } else {
+                                0
+                            };
+                            let score = x.score + self.context(Some(&x.word), &entry);
+                            (score + known, Some((i, k)))
+                        })
+                        .collect()
                 };
-                let Some((base, back)) = context else {
-                    continue;
-                };
-                let base = base + self.weight(&entry) - WORD_PENALTY;
-                for m in found {
+                from.sort_by_key(|x| std::cmp::Reverse(x.0));
+                from.truncate(ways);
+                let weight = self.weight(&entry) - WORD_PENALTY;
+                for (m, (base, back)) in
+                    found.iter().flat_map(|m| from.iter().map(move |f| (m, *f)))
+                {
                     let quotes = input[i + m.consumed..]
                         .bytes()
                         .take_while(|&b| b == b'\'')
                         .count();
                     let node = Node {
-                        score: base
+                        score: base + weight
                             - i64::from(m.cost) * COST_WEIGHT * 2
                             - i64::from(m.missing) * MISSING_PENALTY,
                         cost: m.cost
@@ -419,24 +467,49 @@ impl Engine {
                 }
             }
         }
-        let mut path = Vec::new();
-        let last = beams[n].iter().enumerate().max_by_key(|(_, x)| x.score)?.0;
-        let cost = beams[n][last].cost;
-        let mut at = Some((n, last));
-        while let Some((i, k)) = at {
-            path.push((beams[i][k].entry, i));
-            at = beams[i][k].back;
-        }
-        path.reverse();
+        let trace = |last: usize| {
+            let mut path = Vec::new();
+            let mut at = Some((n, last));
+            while let Some((i, k)) = at {
+                path.push((beams[i][k].entry, i));
+                at = beams[i][k].back;
+            }
+            path.reverse();
+            path
+        };
+        let mut order: Vec<usize> = (0..beams[n].len()).collect();
+        order.sort_by_key(|&k| std::cmp::Reverse(beams[n][k].score));
+        let cost = beams[n][*order.first()?].cost;
+        let path = trace(order[0]);
         if path.len() < 2 {
             return None;
         }
         let words: Vec<Entry> = path.iter().map(|p| p.0).collect();
         // Cả câu trước, rồi các đoạn đầu ngắn dần để sửa được từ giữa câu.
-        let all = (2..=words.len())
+        let mut all: Vec<Candidate> = (2..=words.len())
             .rev()
             .map(|k| self.join(&words[..k], path[k - 1].1))
             .collect();
+        // Gõ tắt có nhiều cách hiểu: bày thêm vài câu trọn vẹn ngay sau câu tốt nhất.
+        if short {
+            let mut at = 1;
+            // Mỗi phần đầu câu chỉ bày hai cách kết, để các câu khác nhau thật sự.
+            let mut heads = vec![self.join(&words[..words.len() - 1], 0).text];
+            for k in order.into_iter().skip(1) {
+                let words: Vec<Entry> = trace(k).iter().map(|p| p.0).collect();
+                let c = self.join(&words, n);
+                let head = self.join(&words[..words.len() - 1], 0).text;
+                let fresh = heads.iter().filter(|h| **h == head).count() < 2;
+                if words.len() > 1 && fresh && !all.iter().any(|x| x.text == c.text) {
+                    heads.push(head);
+                    all.insert(at, c);
+                    at += 1;
+                }
+                if at > SHORT_CHOICES {
+                    break;
+                }
+            }
+        }
         Some((cost, all))
     }
 
@@ -753,7 +826,7 @@ impl Engine {
             }
         }
         // Chỉ mách gõ tắt khi cách đó thật sự ra từ này ở mấy ô đầu.
-        if typed == full && c.words.len() == 1 && syllables.len() > 1 {
+        if typed == full && syllables.len() > 1 {
             let short: String = syllables.iter().map(|s| &s[..1]).collect();
             let found = self
                 .candidates(&short, &[], 5)
@@ -942,7 +1015,7 @@ fn match_word(key: &str, input: &str, fuzzy: bool, used: usize, cost: u32, out: 
 
 fn step_initials(syl: &str, input: &str, step: &mut impl FnMut(usize, u32)) {
     let first = syl.as_bytes()[0];
-    if matches!(first, b'a' | b'e' | b'o') || input.as_bytes()[0] != first {
+    if input.as_bytes()[0] != first {
         return;
     }
     if syl.as_bytes()[1] == b'h' && input.as_bytes().get(1) == Some(&b'h') {

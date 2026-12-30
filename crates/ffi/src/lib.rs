@@ -14,7 +14,7 @@ mod speech;
 mod os {
     use std::os::raw::c_int;
     extern "C" {
-        #[cfg_attr(target_env = "gnu", link_name = "mmap64")]
+        #[cfg_attr(any(target_env = "gnu", target_os = "android"), link_name = "mmap64")]
         pub fn mmap(
             at: *mut u8,
             len: usize,
@@ -23,7 +23,6 @@ mod os {
             fd: c_int,
             from: i64,
         ) -> *mut u8;
-        #[cfg(all(feature = "speech", target_pointer_width = "64"))]
         pub fn munmap(at: *mut u8, len: usize) -> c_int;
     }
 }
@@ -125,38 +124,98 @@ pub unsafe extern "C" fn pv_new(dict: *const c_char, extra: *const c_char) -> *m
 #[no_mangle]
 pub unsafe extern "C" fn pv_open(path: *const c_char, extra: *const c_char) -> *mut PvEngine {
     #[cfg(unix)]
-    if let Some(text) = map_file(take(path)) {
-        return build(text, take(extra));
+    let Some(file) = Mapped::open(take(path)) else {
+        return std::ptr::null_mut();
+    };
+    let data = file.forever();
+    if let Some(dict) = Dict::open(data) {
+        return engine(dict.extended(take(extra)));
     }
-    match std::fs::read_to_string(take(path)) {
-        Ok(text) => build(text, take(extra)),
-        Err(_) => std::ptr::null_mut(),
+    std::str::from_utf8(data).map_or(std::ptr::null_mut(), |text| build(text, take(extra)))
+}
+
+/// Tệp nối thẳng vào bộ nhớ: hệ máy tự nạp phần đang đọc và tự bỏ khi thiếu RAM, không tốn bản
+/// sao nào. Tệp phải được thay bằng tệp mới, không ghi đè tại chỗ, trong lúc bàn phím đang chạy.
+struct Mapped {
+    data: &'static [u8],
+    #[cfg(unix)]
+    whole: (*mut u8, usize),
+}
+
+impl Mapped {
+    /// `path` là đường dẫn tệp, hoặc `đường dẫn|vị trí|độ dài` cho tệp nằm không nén trong APK.
+    fn open(path: &str) -> Option<Self> {
+        let mut parts = path.split('|');
+        let file = std::fs::File::open(parts.next()?).ok()?;
+        let (from, len) = match (parts.next(), parts.next()) {
+            (Some(from), Some(len)) => (from.parse().ok()?, len.parse().ok()?),
+            _ => (0, usize::try_from(file.metadata().ok()?.len()).ok()?),
+        };
+        Self::map(&file, from, len)
+    }
+
+    #[cfg(any(all(unix, target_pointer_width = "64"), target_os = "android"))]
+    fn map(file: &std::fs::File, from: usize, len: usize) -> Option<Self> {
+        use std::os::fd::AsRawFd;
+        // Chỗ bắt đầu phải chẵn trang nhớ; 64 KB chia hết cho mọi cỡ trang đang dùng.
+        let extra = from % (64 << 10);
+        let end = u64::try_from(from.checked_add(len)?).ok()?;
+        if len == 0 || end > file.metadata().ok()?.len() {
+            return None;
+        }
+        let (size, start) = (len + extra, (from - extra) as i64);
+        // SAFETY: PROT_READ = 1, MAP_PRIVATE = 2 giống nhau trên macOS, iOS, Linux, Android.
+        let at = unsafe { os::mmap(std::ptr::null_mut(), size, 1, 2, file.as_raw_fd(), start) };
+        (at as isize != -1).then(|| Self {
+            // SAFETY: vùng vừa nối dài `size` byte và sống tới khi `Mapped` bị huỷ.
+            data: unsafe { std::slice::from_raw_parts(at.add(extra), len) },
+            whole: (at, size),
+        })
+    }
+
+    /// Windows và máy 32 bit không phải Android: đọc tệp như thường.
+    #[cfg(not(any(all(unix, target_pointer_width = "64"), target_os = "android")))]
+    fn map(mut file: &std::fs::File, from: usize, len: usize) -> Option<Self> {
+        use std::io::{Read, Seek, SeekFrom};
+        file.seek(SeekFrom::Start(from as u64)).ok()?;
+        let mut data = vec![0; len];
+        file.read_exact(&mut data).ok()?;
+        let data = Box::leak(data.into_boxed_slice());
+        Some(Self {
+            #[cfg(unix)]
+            whole: (data.as_mut_ptr(), len),
+            data,
+        })
+    }
+
+    /// Giữ tới hết tiến trình.
+    fn forever(self) -> &'static [u8] {
+        let data = self.data;
+        std::mem::forget(self);
+        data
     }
 }
 
-/// Nối thẳng tệp từ điển vào bộ nhớ: hệ máy tự nạp và tự bỏ phần không dùng, nên đỡ tốn
-/// cả bản sao 9 MB. Vùng nối giữ tới hết tiến trình. Tệp phải được thay bằng tệp mới,
-/// không ghi đè tại chỗ, trong lúc bàn phím đang chạy.
-#[cfg(unix)]
-fn map_file(path: &str) -> Option<&'static str> {
-    use std::os::fd::AsRawFd;
-    if usize::BITS < 64 {
-        return None; // máy 32 bit dùng kiểu vị trí khác, đọc tệp như thường
+impl Drop for Mapped {
+    fn drop(&mut self) {
+        #[cfg(any(all(unix, target_pointer_width = "64"), target_os = "android"))]
+        // SAFETY: đúng vùng mà `map` đã xin, không còn ai đọc.
+        unsafe {
+            os::munmap(self.whole.0, self.whole.1);
+        }
+        #[cfg(not(any(all(unix, target_pointer_width = "64"), target_os = "android")))]
+        // SAFETY: vùng do `Box::leak` ở `map` để lại, không còn ai đọc.
+        unsafe {
+            drop(Box::from_raw(self.data.as_ptr().cast_mut()));
+        }
     }
-    let file = std::fs::File::open(path).ok()?;
-    let len = usize::try_from(file.metadata().ok()?.len()).ok()?;
-    // SAFETY: PROT_READ = 1, MAP_PRIVATE = 2 giống nhau trên macOS, iOS, Linux, Android.
-    let at = unsafe { os::mmap(std::ptr::null_mut(), len, 1, 2, file.as_raw_fd(), 0) };
-    if len == 0 || at as isize == -1 {
-        return None;
-    }
-    std::str::from_utf8(unsafe { std::slice::from_raw_parts(at, len) }).ok()
 }
 
 fn build(base: impl Into<std::borrow::Cow<'static, str>>, extra: &str) -> *mut PvEngine {
-    let Ok(dict) = Dict::with_extra(base, extra) else {
-        return std::ptr::null_mut();
-    };
+    Dict::with_extra(base, extra).map_or(std::ptr::null_mut(), engine)
+}
+
+fn engine(dict: Dict) -> *mut PvEngine {
     Box::into_raw(Box::new(PvEngine {
         engine: Engine::new(dict),
         session: Session::default(),
@@ -628,6 +687,19 @@ mod tests {
             let p = pv_open(seed.as_ptr().cast(), std::ptr::null());
             assert!(!p.is_null());
             pv_free(p);
+            let ready = std::env::temp_dir().join(format!("pinviet-{}.bin", std::process::id()));
+            let packed = Dict::seed().pack();
+            // Như trong APK: tệp nằm giữa một tệp lớn hơn.
+            std::fs::write(&ready, [&[7; 70_001][..], &packed, b"duoi"].concat()).unwrap();
+            let at = format!("{}|70001|{}", ready.display(), packed.len());
+            let at = CString::new(at).unwrap();
+            let p = pv_open(at.as_ptr(), c"".as_ptr());
+            assert!(!p.is_null());
+            let thanks = CString::new("cảm ơn").unwrap();
+            assert!(read(pv_lookup(&mut *p, thanks.as_ptr(), 3)).contains("谢谢"));
+            pv_free(p);
+            assert!(Mapped::open(&format!("{}|70001|99999999", ready.display())).is_none());
+            std::fs::remove_file(ready).unwrap();
             assert!(pv_open(c"/khong-co".as_ptr(), std::ptr::null()).is_null());
         }
     }

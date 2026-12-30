@@ -1412,10 +1412,8 @@ pub fn path() -> Path {
                 Ok("i8mm") if mmla && dot => return Path::Mmla,
                 _ => {}
             }
-            // On Apple Silicon, sdot matches smmla's peak int8 MACs/cycle without row-pair interleaving or m=1 waste.
-            if mmla && dot && !cfg!(target_vendor = "apple") {
-                Path::Mmla
-            } else if dot {
+            // PinViet: sdot even where smmla exists (upstream does so only on Apple), as its weights are used in place.
+            if dot {
                 Path::Dot
             } else {
                 Path::Neon
@@ -1535,6 +1533,40 @@ fn cpu_features() -> (bool, bool) {
     }
 }
 
+/// PinViet: weight bytes, owned or read in place from a file mapped into memory.
+pub(crate) enum Bytes {
+    Own(Vec<u8>),
+    Map(&'static [u8]),
+}
+
+impl core::ops::Deref for Bytes {
+    type Target = [u8];
+    #[inline(always)]
+    fn deref(&self) -> &[u8] {
+        match self {
+            Bytes::Own(v) => v,
+            Bytes::Map(b) => b,
+        }
+    }
+}
+
+/// PinViet: whether the CPU multiplies the layout that a TZF8 file stores.
+pub(crate) fn reads_dot4() -> bool {
+    cfg!(target_arch = "aarch64") && matches!(path(), Path::Dot)
+}
+
+/// PinViet: code (r, c) of weights stored in that layout, k per row.
+#[inline(always)]
+pub(crate) fn dot4_code(raw: &[u8], int4: bool, k: usize, r: usize, c: usize) -> i8 {
+    let (b, hi) = place(Lay::Dot4, int4, r % 8, c);
+    let v = raw[r / 8 * (k * 8 / if int4 { 2 } else { 1 }) + b];
+    match (int4, hi) {
+        (false, _) => v as i8,
+        (true, true) => v as i8 >> 4,
+        (true, false) => (v << 4) as i8 >> 4,
+    }
+}
+
 /// Integer weights (n x k, PyTorch Linear layout), packed as described above.
 pub struct Quant {
     pub n: usize,
@@ -1542,7 +1574,7 @@ pub struct Quant {
     group: usize,
     int4: bool,
     lay: Lay,
-    w: Vec<u8>,   // ceil(n / 8) panels of k * 8 (int8) or k * 4 (int4) bytes
+    w: Bytes,   // ceil(n / 8) panels of k * 8 (int8) or k * 4 (int4) bytes
     s: Vec<f32>, // ceil(n / 8) panels x k / group groups x 8 scales
 }
 
@@ -1613,7 +1645,21 @@ impl Quant {
                 s[(jp * ng + c) * wd + o] = scale(j, c) / if int4 { 16.0 } else { 1.0 };
             }
         }
-        Quant { n, k, group, int4, lay, w, s }
+        Quant { n, k, group, int4, lay, w: Bytes::Own(w), s }
+    }
+
+    /// PinViet: weights already laid out for `sdot` (`reads_dot4`), used where they are.
+    pub(crate) fn mapped(n: usize, k: usize, group: usize, int4: bool, w: &'static [u8], scale: impl Fn(usize, usize) -> f32) -> Quant {
+        assert!(n > 0 && group > 0 && group % 16 == 0 && k % group == 0);
+        let (ng, np) = (k / group, n.div_ceil(8));
+        assert!(w.len() == np * k * 8 / if int4 { 2 } else { 1 });
+        let mut s = crate::pool::zeros(np * ng * 8);
+        for j in 0..n {
+            for c in 0..ng {
+                s[(j / 8 * ng + c) * 8 + j % 8] = scale(j, c) / if int4 { 16.0 } else { 1.0 };
+            }
+        }
+        Quant { n, k, group, int4, lay: Lay::Dot4, w: Bytes::Map(w), s }
     }
 
     fn panel_bytes(&self) -> usize {
@@ -3974,6 +4020,11 @@ impl QuantF {
         QuantF::new_as(n, k, int, code, scale)
     }
 
+    /// PinViet: see `Quant::mapped`; one scale per row.
+    pub(crate) fn mapped(n: usize, k: usize, w: &'static [u8], scale: impl Fn(usize) -> f32) -> QuantF {
+        QuantF { n, k, q: Vec::new(), s: Vec::new(), wide: Some(Quant::mapped(n, k, k, false, w, |j, _| scale(j))) }
+    }
+
     /// `wide`: for the integer kernels (see `new`); else multiplied in f32.
     fn new_as(n: usize, k: usize, wide: bool, code: impl Fn(usize, usize) -> i8, scale: impl Fn(usize) -> f32) -> QuantF {
         if wide {
@@ -4253,7 +4304,7 @@ pub fn gemm_attn_qk(q: &[f32], rows: usize, k: &[f32], tk: usize, dh: usize, k_s
                 }
             }
         }
-        let qk = Quant { n: tk, k: dh, group, int4: false, lay, w, s };
+        let qk = Quant { n: tk, k: dh, group, int4: false, lay, w: Bytes::Own(w), s };
         let out = qk.gemm(q, rows, None);
         crate::pool::give(qk.s);
         return out;
@@ -4327,7 +4378,7 @@ pub fn gemm_attn_wv(att: &[f32], rows: usize, tk: usize, v: &[f32], dh: usize, v
                 }
             }
         }
-        let vm = Quant { n: dh, k: k_pad, group: G, int4: false, lay, w, s };
+        let vm = Quant { n: dh, k: k_pad, group: G, int4: false, lay, w: Bytes::Own(w), s };
         let out = if k_pad == tk {
             vm.gemm(att, rows, None)
         } else {

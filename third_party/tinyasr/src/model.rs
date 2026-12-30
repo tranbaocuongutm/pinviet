@@ -17,7 +17,7 @@ use alloc::vec::Vec;
 use crate::compat::F32Ext;
 use crate::fbank::{BINS, Fbank};
 use crate::pool::{copy, give, zeros};
-use crate::kernels::{Linear, Packed, Quant, QuantF, Weight, exp, gemm_attn_qk, gemm_attn_wv, ln, sigmoid, tanh};
+use crate::kernels::{Bytes, Linear, Packed, Quant, QuantF, Weight, exp, gemm_attn_qk, gemm_attn_wv, ln, sigmoid, tanh};
 
 // ---------------------------------------------------------------------------------------------- weights
 
@@ -54,6 +54,7 @@ enum TensorMeta {
     },
     Int {
         bits: u8,
+        dot4: bool,
         group: usize,
         row: usize,
         raw_off: u64,
@@ -69,6 +70,7 @@ pub struct Tensors<'a> {
     pub(crate) text: BTreeMap<String, String>, // TZF3: text settings (language codes and rules)
     t: BTreeMap<String, (Vec<usize>, TensorMeta)>,
     src: Source<'a>,
+    fixed: Option<&'static [u8]>, // PinViet: the whole file, when its weights may be used in place
     pub pieces: Vec<String>,
 }
 
@@ -81,6 +83,8 @@ pub(crate) enum Data<'a> {
 /// Integer codes, still as in the file (read where needed, never unpacked whole).
 pub(crate) struct Ints<'a> {
     pub(crate) bits: u8,
+    pub(crate) dot4: bool, // PinViet: rows in panels of 8, as `kernels::place` lays them out for `sdot`
+    pub(crate) fixed: Option<&'static [u8]>, // PinViet: `raw`, when it may be used in place
     pub(crate) group: usize,
     pub(crate) row: usize, // padded row length (multiple of group)
     scale: Vec<f32>,
@@ -91,6 +95,9 @@ impl Ints<'_> {
     /// Code (r, c): int8, or int4 in -8..=7.
     #[inline(always)]
     pub(crate) fn code(&self, r: usize, c: usize) -> i8 {
+        if self.dot4 {
+            return crate::kernels::dot4_code(&self.raw, self.bits == 4, self.row, r, c);
+        }
         let i = r * self.row + c;
         if self.bits == 8 {
             self.raw[i] as i8
@@ -110,6 +117,11 @@ impl Ints<'_> {
     #[inline(always)]
     fn value(&self, r: usize, c: usize) -> f32 {
         self.code(r, c) as f32 * self.scale(r, c)
+    }
+
+    /// PinViet: the weights as `Quant::mapped` takes them, if this CPU can.
+    pub(crate) fn in_place(&self) -> Option<&'static [u8]> {
+        self.fixed.filter(|_| self.dot4 && crate::kernels::reads_dot4())
     }
 
     /// Whether every row has one scale (rows of k values, no padding): kept as int8 rows (`QuantF`, `Emb`).
@@ -277,6 +289,14 @@ impl<'a> Tensors<'a> {
         Self::parse_cursor(Cursor::Bytes(b, 0))
     }
 
+    /// PinViet: as `parse`, but weights stored ready to use (TZF8) stay where they are.
+    #[cold]
+    pub fn parse_static(b: &'static [u8]) -> R<Tensors<'static>> {
+        let mut t = Tensors::<'static>::parse_cursor(Cursor::Bytes(b, 0))?;
+        t.fixed = Some(b);
+        Ok(t)
+    }
+
     #[cfg(feature = "std")]
     #[cold]
     pub fn parse_file(file: std::fs::File) -> R<Tensors<'static>> {
@@ -298,6 +318,8 @@ impl<'a> Tensors<'a> {
             // TZF7 (tinyasr 7): optional VAD speech thresholds "vad_on" / "vad_off" (e.g. Arabic: ultra-soft 0.10 / 0.06),
             // which a version 6 library would ignore
             b"TZF3" | b"TZF4" | b"TZF5" | b"TZF6" | b"TZF7" => (true, true),
+            // PinViet: TZF7 + int widths 68 / 72: int4 / int8 already laid out for `sdot` (`kernels::place`)
+            b"TZF8" => (true, true),
             _ => return Err("not a tinyasr model file (TZF1/TZF2/TZF3/TZF4/TZF5/TZF6/TZF7)"),
         };
         let mut cfg = BTreeMap::new();
@@ -335,9 +357,14 @@ impl<'a> Tensors<'a> {
             let rows = dims[0];
             let row = (n / rows).div_ceil(group).checked_mul(group).ok_or(BAD)?;
             let total = rows.checked_mul(row).ok_or(BAD)?;
+            let (dot4, bits) = (bits & 64 != 0 && &magic == b"TZF8", if &magic == b"TZF8" { bits & !64 } else { bits });
+            let stored = if dot4 { rows.next_multiple_of(8).checked_mul(row).ok_or(BAD)? } else { total };
+            if dot4 && (group % 16 != 0 || row % 16 != 0) {
+                return Err(BAD);
+            }
             let raw_len = match bits {
-                8 => total,
-                4 => total.div_ceil(2),
+                8 => stored,
+                4 => stored.div_ceil(2),
                 _ => return Err("model file: unsupported integer width"),
             };
             let raw_off = r.skip(raw_len)?;
@@ -345,10 +372,10 @@ impl<'a> Tensors<'a> {
             let ns = total / group;
             let scale_len = ns.checked_mul(if st == 1 { 2 } else { 4 }).ok_or(BAD)?;
             let scale_off = r.skip(scale_len)?;
-            t.insert(k, (dims, TensorMeta::Int { bits, group, row, raw_off, raw_len, scale_off, scale_len, st }));
+            t.insert(k, (dims, TensorMeta::Int { bits, dot4, group, row, raw_off, raw_len, scale_off, scale_len, st }));
         }
         let pieces = (0..r.u32()?).map(|_| r.str()).collect::<R<Vec<_>>>()?;
-        Ok(Tensors { cfg, text, t, src: r.into_source(), pieces })
+        Ok(Tensors { cfg, text, t, src: r.into_source(), fixed: None, pieces })
     }
 
     /// A setting, which must lie in lo..=hi.
@@ -388,7 +415,7 @@ impl<'a> Tensors<'a> {
                 let v = raw.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
                 Data::F32(v)
             }
-            TensorMeta::Int { bits, group, row, raw_off, raw_len, scale_off, scale_len, st } => {
+            TensorMeta::Int { bits, dot4, group, row, raw_off, raw_len, scale_off, scale_len, st } => {
                 let raw = self.src.read_slice(raw_off, raw_len)?;
                 let sraw = self.src.read_slice(scale_off, scale_len)?;
                 let scale = if st == 1 {
@@ -396,7 +423,8 @@ impl<'a> Tensors<'a> {
                 } else {
                     sraw.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect()
                 };
-                Data::Int(Ints { bits, group, row, scale, raw })
+                let fixed = self.fixed.and_then(|f| f.get(raw_off as usize..raw_off as usize + raw_len));
+                Data::Int(Ints { bits, dot4, fixed, group, row, scale, raw })
             }
         };
         Ok((dims, data))
@@ -452,6 +480,9 @@ impl<'a> Tensors<'a> {
         };
         let w = match data {
             // integer weights stay integer (int4 packed two per byte) when the groups tile the row in steps of 16
+            Data::Int(q) if q.row == kk && q.group % 16 == 0 && q.in_place().is_some() => {
+                Weight::Int(Quant::mapped(rows, kk, q.group, q.bits == 4, q.in_place().unwrap_or_default(), |j, c| q.scale(j, c * q.group)))
+            }
             Data::Int(q) if q.row == kk && q.group % 16 == 0 => {
                 Weight::Int(Quant::new(rows, kk, q.group, q.bits == 4, |j, p| q.code(j, p), |j, c| q.scale(j, c * q.group)))
             }
@@ -1242,7 +1273,7 @@ impl Lstm {
 /// The decoder's token embeddings (vocabulary x d): f32, or int8 rows with one scale each (as in the file).
 enum Emb {
     F32(Vec<f32>, usize),
-    I8 { q: Vec<i8>, s: Vec<f32>, d: usize },
+    I8 { q: Bytes, s: Vec<f32>, d: usize },
 }
 
 impl Emb {
@@ -1264,7 +1295,7 @@ impl Emb {
             Emb::I8 { q, s, d } => {
                 let sc = s[id];
                 for (o, &c) in out[..*d].iter_mut().zip(&q[id * d..(id + 1) * d]) {
-                    *o = c as f32 * sc;
+                    *o = c as i8 as f32 * sc;
                 }
             }
         }
@@ -1474,6 +1505,11 @@ impl Model {
         Self::from_tensors(Tensors::parse(b)?)
     }
 
+    /// PinViet: from a file mapped into memory; TZF8 weights are read in place.
+    pub fn from_static(b: &'static [u8]) -> Result<Model, &'static str> {
+        Self::from_tensors(Tensors::parse_static(b)?)
+    }
+
     /// Load a `.tzf` model directly from disk, reading one tensor at a time (~1 MiB scratch buffer)
     /// instead of holding the full raw file in RAM alongside the packed model.
     #[cfg(feature = "std")]
@@ -1634,7 +1670,10 @@ impl Model {
         }
         let dec_emb = match demb {
             Data::Int(q) if q.per_row(dec_dim) => Emb::I8 {
-                q: (0..dd[0] * dec_dim).map(|i| q.code(i / dec_dim, i % dec_dim)).collect(),
+                q: match q.fixed.filter(|_| !q.dot4) {
+                    Some(raw) => Bytes::Map(raw),
+                    None => Bytes::Own((0..dd[0] * dec_dim).map(|i| q.code(i / dec_dim, i % dec_dim) as u8).collect()),
+                },
                 s: (0..dd[0]).map(|r| q.scale(r, 0)).collect(),
                 d: dec_dim,
             },
@@ -1726,7 +1765,9 @@ impl Model {
                 if !theirs.is_empty() {
                     ids.retain(|&i| !w.pieces.get(i as usize).is_some_and(|p| p.chars().any(|c| theirs.contains(&c))));
                 }
+                let whole = ids.len() == jd[0] && ids.iter().enumerate().all(|(i, &id)| i == id as usize);
                 let lw = match &jw {
+                    Ok(q) if whole && jdim % 16 == 0 && q.in_place().is_some() => Weight::I8(QuantF::mapped(jd[0], jdim, q.in_place().unwrap_or_default(), |j| q.scale(j, 0))),
                     Ok(q) => Weight::I8(QuantF::new(ids.len(), jdim, |j, p| q.code(ids[j] as usize, p), |j| q.scale(ids[j] as usize, 0))),
                     Err(jw) => {
                         let mut rows = Vec::with_capacity(ids.len() * jdim);

@@ -47,7 +47,7 @@ jobs:
           echo "release=$release" >> "$GITHUB_OUTPUT"
           echo "Phiên bản $version, phát hành: $release"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: dict, path: data/dict.txt, retention-days: 3 }
+        with: { name: dict, path: data/dict.*, retention-days: 3 }
 
   macos:
     name: macOS và iOS

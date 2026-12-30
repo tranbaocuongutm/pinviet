@@ -1,13 +1,11 @@
 package org.pinviet.ime;
 
 import android.content.Context;
-import android.content.pm.PackageManager;
+import android.content.res.AssetFileDescriptor;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,36 +45,22 @@ final class Engine {
     Engine(Context c) {
         String dict = null;
         try {
-            dict = unpack(c, "dict.txt");
+            dict = inside(c, "dict.bin");
         } catch (IOException e) {
             // Không đóng gói từ điển lớn thì dùng bộ từ có sẵn trong lõi.
         }
+        new File(c.getNoBackupFilesDir(), "dict.txt").delete(); // bản chép của các phiên bản trước
         byte[] mine = read(new File(c.getFilesDir(), "tu-rieng.txt"));
         long made = Native.create(dict == null ? null : bytes(dict), mine);
         p = made != 0 ? made : Native.create(null, mine);
         Native.openMemory(p, bytes(c.getFilesDir().getPath()));
     }
 
-    /**
-     * Chép một tệp trong gói cài ra bộ nhớ máy ở lần dùng đầu, để lõi đọc thẳng từ đó thay vì
-     * giữ cả bản trong RAM. App vừa cập nhật thì chép lại.
-     */
-    static synchronized String unpack(Context c, String name) throws IOException {
-        File to = new File(c.getNoBackupFilesDir(), name), part = new File(to.getPath() + ".new");
-        long updated;
-        try {
-            updated = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).lastUpdateTime;
-        } catch (PackageManager.NameNotFoundException e) {
-            throw new IOException(e);
+    /** Chỗ của một tệp nằm không nén trong gói cài, để lõi đọc thẳng ở đó, khỏi chép ra. */
+    static String inside(Context c, String name) throws IOException {
+        try (AssetFileDescriptor f = c.getAssets().openFd(name)) {
+            return c.getApplicationInfo().sourceDir + "|" + f.getStartOffset() + "|" + f.getLength();
         }
-        if (to.lastModified() > updated) return to.getPath();
-        try (InputStream in = c.getAssets().open(name)) {
-            Files.copy(in, part.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            if (!part.renameTo(to)) throw new IOException(name);
-        } finally {
-            part.delete();
-        }
-        return to.getPath();
     }
 
     private static byte[] read(File f) {

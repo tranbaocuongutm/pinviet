@@ -593,3 +593,52 @@ fn cum_quen_thang_tu_hiem() {
         ("你好", "xin chào")
     );
 }
+
+#[test]
+fn go_tat_ca_cau_bang_chu_cai_dau() {
+    let mut e = engine();
+    // Nhiều câu trọn vẹn để chọn, câu nào cũng dùng hết phần đã gõ.
+    let whole = |e: &Engine| {
+        let list = e.candidates("wxhkf", &[], 9);
+        list.into_iter()
+            .filter(|c| c.consumed == 5)
+            .map(|c| c.text)
+            .collect::<Vec<_>>()
+    };
+    assert!(whole(&e).len() > 1, "{:?}", whole(&e));
+    // Đã viết câu nào thì gõ tắt ra ngay câu đó.
+    for (text, keys) in [("我想喝咖啡", "wxhkf"), ("我爱越南", "wayn")] {
+        let words = e.read_context(text);
+        for i in 0..words.len() {
+            e.learn(&words[..i], &words[i].text);
+        }
+        let list = texts(&e, keys);
+        assert!(list.iter().take(3).any(|t| t == text), "{keys}: {list:?}");
+    }
+    assert_eq!(whole(&e)[0], "我想喝咖啡");
+    let c = &e.candidates("woxianghekafei", &[], 1)[0];
+    assert_eq!(
+        e.typing_tip("woxianghekafei", c).as_deref(),
+        Some("Gõ tắt: wxhkf")
+    );
+}
+
+#[test]
+fn tu_dien_lap_san_giong_ban_chu() {
+    let plain = Dict::seed();
+    let file: &'static [u8] = plain.pack().leak();
+    let ready = Dict::open(file).unwrap();
+    assert!(plain.entries().eq(ready.entries()));
+    assert_eq!(plain.find("你好"), ready.find("你好"));
+    let ready = ready.extended("奶茶|奶茶|nai3 cha2|nãi trà|700|n|trà sữa riêng");
+    assert_eq!(ready.find("奶茶").unwrap().gloss, "trà sữa riêng");
+    assert_eq!(
+        Engine::new(ready).candidates("nihao", &[], 1)[0].text,
+        "你好"
+    );
+    // Tệp cụt hay không đúng dạng thì từ chối, không sập.
+    for n in [0, 3, 50, 200, file.len() - 1] {
+        assert!(Dict::open(&file[..n]).is_none(), "{n}");
+    }
+    assert!(Dict::open("你|你|ni3||1|r|bạn".as_bytes()).is_none());
+}

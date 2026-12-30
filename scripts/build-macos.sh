@@ -6,7 +6,7 @@ export MACOSX_DEPLOYMENT_TARGET=13.0
 app=build/PinViet.app
 ime=$app/Contents/Resources/BoGo/PinViet.app
 rm -rf "$app"
-[ ! -f data/dict.txt ] || dict="data/dict.txt data/NOTICE.md"
+[ ! -f data/dict.bin ] || dict="data/dict.bin data/NOTICE.md"
 
 # bundle <chỗ đặt> <thư mục mã nguồn> <Info.plist>
 bundle() {

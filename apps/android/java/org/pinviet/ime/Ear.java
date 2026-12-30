@@ -5,7 +5,6 @@ import android.content.Context;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
-import android.os.SystemClock;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
@@ -47,17 +46,19 @@ final class Ear {
                     AudioFormat.ENCODING_PCM_16BIT, RATE * 2 * 4);
             if (mic.getState() != AudioRecord.STATE_INITIALIZED) throw new IllegalStateException();
             mic.startRecording();
-            ear = Native.earOpen(bytes(Engine.unpack(context, lang + ".tzf")), bytes(Engine.unpack(context, "vad.onnx")), bytes(lang));
+            ear = Native.earOpen(bytes(Engine.inside(context, lang + ".tzf")), bytes(Engine.inside(context, "vad.onnx")), bytes(lang));
             if (ear == 0) throw new IOException();
             short[] part = new short[RATE / 10];
-            // Lúc đầu chờ 6 giây; đã nói rồi thì im 2 giây là xong.
-            long until = SystemClock.elapsedRealtime() + 6000;
-            while (!stop && SystemClock.elapsedRealtime() < until) {
+            // Lúc đầu chờ 6 giây; đã nói rồi thì im 2 giây là xong. Đếm theo tiếng đã nghe chứ không
+            // theo đồng hồ, để máy chậm không bị cắt mất đuôi câu.
+            int left = RATE * 6;
+            while (!stop && left > 0) {
                 int n = mic.read(part, 0, part.length);
                 if (n <= 0) break;
+                left -= n;
                 if (Native.earPush(ear, part, n)) {
                     text = str(Native.earText(ear));
-                    until = SystemClock.elapsedRealtime() + 2000;
+                    left = RATE * 2;
                 }
                 double sum = 0;
                 for (int i = 0; i < n; i++) sum += part[i] * (double) part[i];

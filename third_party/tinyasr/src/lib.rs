@@ -164,6 +164,18 @@ impl Models {
         })
     }
 
+    /// PinViet: load from a file mapped into memory. The weights of a TZF8 file are used where they are, so the system
+    /// can drop and reread them; `asr` must stay mapped as long as the result lives.
+    pub fn load_static(asr: &'static [u8], vad: &[u8]) -> Result<Models, &'static str> {
+        Ok(Models {
+            asr: crate::model::Model::from_static(asr)?,
+            vad: Vad::from_onnx(vad)?,
+            para: None,
+            #[cfg(feature = "std")]
+            exec: None,
+        })
+    }
+
     /// Load models directly from disk paths. The `.tzf` recognizer is streamed one tensor at a time so the full raw
     /// file is never held in RAM alongside the packed model.
     #[cfg(feature = "std")]

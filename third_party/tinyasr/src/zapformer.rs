@@ -772,10 +772,24 @@ impl ZapEncoder {
             }
             let (proj, proj_t) = match pdata {
                 Data::Int(q) if q.row == full_dim && q.group % 16 == 0 => {
-                    let proj_w = Weight::Int(Quant::new(dim, full_dim, q.group, q.bits == 4, |j, p| q.code(j, p), |j, c| q.scale(j, c * q.group)));
+                    let proj_w = Weight::Int(match q.in_place() {
+                        Some(raw) => Quant::mapped(dim, full_dim, q.group, q.bits == 4, raw, |j, c| q.scale(j, c * q.group)),
+                        None => Quant::new(dim, full_dim, q.group, q.bits == 4, |j, p| q.code(j, p), |j, c| q.scale(j, c * q.group)),
+                    });
                     let pw_f32 = Data::Int(q).f32(&pd_dims);
                     let pwt_f32 = transpose_2d(&pw_f32, dim, full_dim);
-                    (Linear { w: proj_w, b: None }, Linear { w: Weight::F32(Packed::from_rows(&pwt_f32, full_dim, dim)), b: None })
+                    // PinViet: the transpose stays int8 too, with its own scales (upstream: f32, 4 times the memory)
+                    let proj_t = if dim % 64 == 0 {
+                        let scale: Vec<f32> = pwt_f32.chunks(64).map(|g| g.iter().fold(0f32, |m, x| m.max(x.abs())) / 127.0).collect();
+                        let code = |j: usize, p: usize| {
+                            let (v, s) = (pwt_f32[j * dim + p], scale[(j * dim + p) / 64]);
+                            if s > 0.0 { (v / s + if v < 0.0 { -0.5 } else { 0.5 }) as i8 } else { 0 }
+                        };
+                        Weight::Int(Quant::new(full_dim, dim, 64, false, code, |j, c| scale[j * (dim / 64) + c]))
+                    } else {
+                        Weight::F32(Packed::from_rows(&pwt_f32, full_dim, dim))
+                    };
+                    (Linear { w: proj_w, b: None }, Linear { w: proj_t, b: None })
                 }
                 data => {
                     let pw_f32 = data.f32(&pd_dims);

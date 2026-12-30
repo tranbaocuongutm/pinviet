@@ -46,12 +46,12 @@ enum Style: Int, CaseIterable {
 /// Bọc C ABI của lõi Rust. Tạo ở luồng nào cũng được, sau đó chỉ dùng trên luồng chính.
 final class Engine {
     private let raw: OpaquePointer
-    /// Nơi có dict.txt. App Tuỳ chỉnh và app iPhone đọc nhờ của bộ gõ nằm bên trong nó.
+    /// Nơi có dict.bin. App Tuỳ chỉnh và app iPhone đọc nhờ của bộ gõ nằm bên trong nó.
     private static let bundle: Bundle = {
         let inside = [Bundle.main.builtInPlugInsURL?.appendingPathComponent("Keyboard.appex"),
                       Bundle.main.resourceURL?.appendingPathComponent("BoGo/PinViet.app")]
         return ([Bundle.main] + inside.compactMap { $0.flatMap(Bundle.init(url:)) })
-            .first { $0.path(forResource: "dict", ofType: "txt") != nil } ?? .main
+            .first { $0.path(forResource: "dict", ofType: "bin") != nil } ?? .main
     }()
     /// Bộ máy của app, để tra từ và chấm câu. Bộ gõ có bộ máy riêng.
     static let app = Engine()
@@ -66,7 +66,7 @@ final class Engine {
 
     init() {
         let user = (try? String(contentsOf: Self.userURL, encoding: .utf8)) ?? ""
-        raw = Self.bundle.path(forResource: "dict", ofType: "txt").flatMap { pv_open($0, user) }
+        raw = Self.bundle.path(forResource: "dict", ofType: "bin").flatMap { pv_open($0, user) }
             ?? pv_new(nil, user)
         pv_open_memory(raw, Self.folder.path)
     }

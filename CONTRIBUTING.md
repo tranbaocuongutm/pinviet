@@ -104,20 +104,20 @@ Riêng tư: hai tệp này chỉ nằm trên máy. Ô mật khẩu và ô ẩn d
 
 ## Nghe giọng nói
 
-`crates/ffi/src/speech.rs` bọc [TinyASR](https://github.com/dkaraush/tinyasr), chỉ có khi dựng với `--features speech` (Android và iPhone). `scripts/get-speech.sh` tải mô hình tiếng Việt và tiếng Trung vào `data/speech/`.
+`crates/ffi/src/speech.rs` bọc [TinyASR](https://github.com/dkaraush/tinyasr), chỉ có khi dựng với `--features speech` (Android và iPhone). `scripts/get-speech.sh` tải mô hình tiếng Việt và tiếng Trung, dùng `pinviet pack-speech` xếp lại cho nhẹ (bỏ bộ chữ phồn thể trùng lặp, xếp trọng số đúng thứ tự CPU nhân) rồi để vào `data/speech/`.
 
-Quy tắc chung cho mọi tính năng nặng: **bấm mới nạp, xong là giải phóng**. Mô hình chỉ nằm trong RAM từ `pv_ear_open` tới `pv_ear_free`. Khối nhớ lớn được xin thẳng từ hệ máy để trả lại được ngay, vì bộ cấp phát có sẵn giữ lại gần 100 MB sau khi nghe xong.
+Quy tắc chung cho mọi tính năng nặng: **bấm mới nạp, xong là giải phóng**. Mô hình chỉ nằm trong RAM từ `pv_ear_open` tới `pv_ear_free`. Trọng số đọc thẳng từ tệp, trên Android là ngay trong gói APK, nên không có bản chép nào trong RAM hay trong bộ nhớ máy; hệ máy thu lại được bất cứ lúc nào. Khối nhớ lớn còn lại được xin thẳng từ hệ máy để trả lại được ngay, vì bộ cấp phát có sẵn giữ lại gần 100 MB sau khi nghe xong.
 
 | Đo được | Trước khi nói | Đang nghe | Nói xong |
 |---|---|---|---|
-| Bàn phím Android (máy ảo) | 52 MB | 109 đến 122 MB | 62 MB |
-| App iPhone (máy ảo) | 33 MB | 82 MB | 40 đến 47 MB |
+| Bàn phím Android (máy ảo), mở trong app khác | 29 MB | 84 MB, trong đó 38 MB là tệp thu lại được | 33 MB |
+| App iPhone (máy ảo) | 34 MB | 46 MB lúc đã nạp xong mô hình | chưa đo lại |
 
 Thử với một tệp WAV 16 kHz: `PV_WAV=cau.wav PV_LANG=vi cargo test --release -p pinviet-ffi --features speech nghe -- --nocapture`.
 
 ## Từ điển
 
-`scripts/build-dict.sh` tạo `data/dict.txt` với khoảng 119.000 mục, từ [CVDICT](https://github.com/ph0ngp/CVDICT) và tần suất, từ loại của [jieba](https://github.com/fxsjy/jieba). Tệp khác cùng định dạng CC-CEDICT cũng nạp được bằng `pinviet import`.
+`scripts/build-dict.sh` tạo `data/dict.txt` với khoảng 119.000 mục, từ [CVDICT](https://github.com/ph0ngp/CVDICT) và tần suất, từ loại của [jieba](https://github.com/fxsjy/jieba). Cạnh đó là `data/dict.bin`, cùng nội dung nhưng lập sẵn bảng tra (`pinviet pack`) để Mac, iPhone và Android mở thẳng. Tệp khác cùng định dạng CC-CEDICT cũng nạp được bằng `pinviet import`.
 
 Từ riêng ghi vào `tu-rieng.txt`, đè lên từ điển chính và có hiệu lực sau khi bàn phím khởi động lại. Mỗi dòng một từ:
 

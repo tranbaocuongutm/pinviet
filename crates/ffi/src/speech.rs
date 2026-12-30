@@ -1,17 +1,18 @@
 //! Nghe giọng nói bằng TinyASR. Mở lúc bấm micro, nói xong thì giải phóng.
 
-use crate::{give, take};
+use crate::{give, take, Mapped};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::ffi::c_char;
 use std::time::Instant;
 use tinyasr::{Event, Models, Options, Session, Word};
 
 pub struct PvEar {
-    // `session` mượn `models` nên phải đứng trước để được huỷ trước.
+    // `session` mượn `models`, `models` đọc trọng số thẳng từ `_file`: huỷ đúng thứ tự này.
     session: Session<'static>,
     done: String,
     open: String,
     _models: Box<Models>,
+    _file: Mapped,
 }
 
 fn write(out: &mut String, words: &[Word]) {
@@ -25,7 +26,9 @@ fn write(out: &mut String, words: &[Word]) {
 
 impl PvEar {
     fn new(model: &str, vad: &str, lang: &str) -> Result<Self, String> {
-        let mut models = Box::new(Models::load_file(model, vad)?);
+        let file = Mapped::open(model).ok_or("không mở được mô hình")?;
+        let vad = Mapped::open(vad).ok_or("không mở được bộ nhận tiếng nói")?;
+        let mut models = Box::new(Models::load_static(file.data, vad.data)?);
         models.set_threads(2);
         // Địa chỉ trong Box không đổi và `models` sống lâu hơn `session`.
         let fixed: &'static Models = unsafe { &*std::ptr::from_ref(&*models) };
@@ -40,6 +43,7 @@ impl PvEar {
             done: String::new(),
             open: String::new(),
             _models: models,
+            _file: file,
         })
     }
 
@@ -123,12 +127,12 @@ struct Roomy;
 #[global_allocator]
 static MEMORY: Roomy = Roomy;
 
-#[cfg(all(unix, target_pointer_width = "64"))]
+#[cfg(any(all(unix, target_pointer_width = "64"), target_os = "android"))]
 const LARGE: usize = 32 << 10;
-#[cfg(not(all(unix, target_pointer_width = "64")))]
+#[cfg(not(any(all(unix, target_pointer_width = "64"), target_os = "android")))]
 const LARGE: usize = usize::MAX;
 
-#[cfg(all(unix, target_pointer_width = "64"))]
+#[cfg(any(all(unix, target_pointer_width = "64"), target_os = "android"))]
 unsafe fn get(n: usize) -> *mut u8 {
     // Đọc và ghi; vùng riêng, không gắn với tệp nào.
     let private = if cfg!(target_vendor = "apple") {
@@ -143,15 +147,15 @@ unsafe fn get(n: usize) -> *mut u8 {
         p
     }
 }
-#[cfg(all(unix, target_pointer_width = "64"))]
+#[cfg(any(all(unix, target_pointer_width = "64"), target_os = "android"))]
 unsafe fn put(p: *mut u8, n: usize) {
     crate::os::munmap(p, n);
 }
-#[cfg(not(all(unix, target_pointer_width = "64")))]
+#[cfg(not(any(all(unix, target_pointer_width = "64"), target_os = "android")))]
 unsafe fn get(_: usize) -> *mut u8 {
     std::ptr::null_mut()
 }
-#[cfg(not(all(unix, target_pointer_width = "64")))]
+#[cfg(not(any(all(unix, target_pointer_width = "64"), target_os = "android")))]
 unsafe fn put(_: *mut u8, _: usize) {}
 
 // Trang nhớ của hệ máy bắt đầu ở bội số của 4 KB, đủ cho mọi kiểu dữ liệu ở đây.

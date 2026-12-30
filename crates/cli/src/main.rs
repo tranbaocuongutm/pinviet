@@ -1,8 +1,11 @@
 //! `pinviet`                       gõ thử trong terminal
 //! `pinviet import CEDICT [JIEBA]` đổi từ điển dạng CEDICT sang dạng của PinViet
+//! `pinviet pack TỪ_ĐIỂN TỆP`      lập sẵn bảng tra để bàn phím mở ngay
+//! `pinviet pack-speech GỐC TỆP`  xếp lại mô hình nghe để đọc thẳng từ tệp, bỏ phần không dùng
 //! `pinviet bench TỪ_ĐIỂN`         đo thời gian mỗi phím
 
 mod import;
+mod speech;
 
 use pinviet_core::{Dict, Engine, Session};
 use std::io::{BufRead, Write};
@@ -16,8 +19,18 @@ fn main() -> Result<()> {
         ["--dict", path] => repl(Dict::parse(std::fs::read_to_string(path)?)?),
         ["import", cedict] => run_import(cedict, None),
         ["import", cedict, jieba] => run_import(cedict, Some(jieba)),
+        ["pack", path, out] => {
+            let dict = Dict::parse(std::fs::read_to_string(path)?)?;
+            Ok(std::fs::write(out, dict.pack())?)
+        }
+        ["pack-speech", path, out] => {
+            Ok(std::fs::write(out, speech::pack(&std::fs::read(path)?)?)?)
+        }
         ["bench", path] => bench(std::fs::read_to_string(path)?),
-        _ => Err("dùng: pinviet [--dict FILE] | import CEDICT [JIEBA] | bench FILE".into()),
+        _ => Err(
+            "dùng: pinviet [--dict FILE] | import CEDICT [JIEBA] | pack FILE TỆP | pack-speech GỐC TỆP | bench FILE"
+                .into(),
+        ),
     }
 }
 

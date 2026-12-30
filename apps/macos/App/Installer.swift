@@ -65,7 +65,7 @@ final class Installer: ObservableObject {
             return there && getxattr(target.path, "com.apple.quarantine", nil, 0, 0, 0) >= 0
                 ? "macOS còn đánh dấu là tệp tải từ mạng." : nil
         case .dictionary:
-            let size = (try? files.attributesOfItem(atPath: target.appendingPathComponent("Contents/Resources/dict.txt").path)[.size] as? Int) ?? 0
+            let size = (try? files.attributesOfItem(atPath: target.appendingPathComponent("Contents/Resources/dict.bin").path)[.size] as? Int) ?? 0
             return size > 1_000_000 ? nil : "Thiếu tệp từ điển."
         case .words:
             let bad = Words.broken()

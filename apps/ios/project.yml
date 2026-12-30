@@ -53,7 +53,7 @@ targets:
       - ../macos/Shared/Fix.swift
       - {path: PrivacyInfo.xcprivacy, buildPhase: resources}
       - {path: ../../assets/tieng, buildPhase: resources, type: group}
-      - {path: ../../data/dict.txt, buildPhase: resources, optional: true}
+      - {path: ../../data/dict.bin, buildPhase: resources, optional: true}
       - {path: ../../data/NOTICE.md, buildPhase: resources}
     settings:
       base:

@@ -11,7 +11,7 @@ extern "C" {
 typedef struct PvEngine PvEngine;
 
 PvEngine *pv_new(const char *dict, const char *extra); // NULL: dùng bộ từ có sẵn
-PvEngine *pv_open(const char *path, const char *extra); // tự đọc tệp từ điển, NULL nếu lỗi
+PvEngine *pv_open(const char *path, const char *extra); // tệp từ điển, dạng chữ hoặc đã `pack`; NULL nếu lỗi
 void pv_free(PvEngine *);
 void pv_string_free(char *);
 
@@ -64,7 +64,8 @@ char *pv_telex_raw(const PvTelex *);
 char *pv_telex_commit(PvTelex *);
 
 // Nghe giọng nói, cần dựng với `--features speech`. Mở lúc bấm micro, nói xong thì free ngay
-// để trả bộ nhớ. Mỗi PvEar chỉ dùng trên một luồng tại một thời điểm.
+// để trả bộ nhớ. Trọng số được đọc thẳng từ tệp, nên giữ nguyên tệp trong lúc nghe.
+// Đường dẫn nhận cả dạng "tệp|vị trí|độ dài" cho tệp nằm không nén trong APK. Mỗi PvEar chỉ dùng trên một luồng tại một thời điểm.
 typedef struct PvEar PvEar;
 PvEar *pv_ear_open(const char *model, const char *vad, const char *lang); // NULL: thiếu tệp hoặc tệp hỏng
 bool pv_ear_push(PvEar *, const float *pcm, size_t n); // 16 kHz, một kênh; true: chữ vừa đổi

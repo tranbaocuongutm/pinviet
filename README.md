@@ -21,6 +21,7 @@ Gõ pinyin, thấy ngay chữ Hán kèm nghĩa tiếng Việt cạnh con trỏ. 
 - **Dịch Việt sang Trung ngay lúc gõ.** Chọn được giọng thân mật, lịch sự hay công việc.
 - **Đổi kiểu gõ bằng một phím.** Chạm Shift để đổi giữa tiếng Trung và tiếng Việt, chạm tiếp để sang Dịch.
 - **Bàn phím điện thoại chỉnh theo ý mình.** Tiếng gõ, độ nhạy, thời gian giữ phím, chiều cao phím.
+- **Gõ tắt.** Gõ chữ cái đầu của mỗi âm là ra cả câu: `wxhkf` thành 我想喝咖啡, tôi muốn uống cà phê. Câu nào bạn đã viết thì lần sau gõ tắt ra ngay, bàn phím cũng nhắc cách gõ tắt.
 - **Nói thay gõ.** Nói tiếng Việt hay tiếng Trung, chữ hiện ra ngay, không cần mạng. Android bấm micro trên bàn phím, iPhone vào trang Nói trong app.
 - **Nhẹ máy.** Tính năng nào bấm mới nạp, dùng xong là trả lại bộ nhớ.
 - **Riêng tư.** Những gì PinViet học từ bạn chỉ nằm trên máy của bạn.
